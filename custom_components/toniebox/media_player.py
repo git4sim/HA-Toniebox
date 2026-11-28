@@ -380,7 +380,9 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
     async def async_set_volume_level(self, volume: float) -> None:
         if not self._is_tng:
             return
-        level = round(volume * ICI_VOLUME_MAX_LEVEL)
+        # 0.0–1.0 maps onto the 12 real levels; 1.0 must reach level 12 (the box
+        # ignores level 13, which the previous 13-step scale produced for 100 %).
+        level = max(1, min(ICI_VOLUME_MAX_LEVEL, round(volume * ICI_VOLUME_MAX_LEVEL)))
         self.coordinator.ici_set_volume_level(self._mac, level)
 
     async def async_volume_up(self) -> None:

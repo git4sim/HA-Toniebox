@@ -939,7 +939,7 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
         return self._ici_publish(mac, ICI_CMD_PLAYBACK, payload)
 
     def ici_set_volume_level(self, mac: str, level: int) -> bool:
-        """Set the playback volume by discrete level (clamped to the box scale)."""
+        """Set the playback volume by discrete level (clamped to the box's 12 levels)."""
         level = max(0, min(ICI_VOLUME_MAX_LEVEL, int(level)))
         return self._ici_publish(mac, ICI_CMD_VOLUME, {"level": level})
 
