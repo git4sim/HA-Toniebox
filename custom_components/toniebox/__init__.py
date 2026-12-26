@@ -33,7 +33,12 @@ from .const import (
     is_tng_box,
 )
 from .ici_client import TonieboxIciClient
-from .tonie_client import TonieCloudClient, TonieCloudAuthError, TonieCloudAPIError
+from .tonie_client import (
+    TonieCloudAPIError,
+    TonieCloudAuthError,
+    TonieCloudClient,
+    path_id,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -199,6 +204,13 @@ def _register_services(hass: HomeAssistant) -> None:
     if hass.services.has_service(DOMAIN, "clear_chapters"):
         return  # Already registered (e.g. multiple config entries)
 
+    def cloud_id(value):
+        """Validate an ID or code that ends up in a Tonie Cloud URL."""
+        try:
+            return path_id(cv.string(value).strip())
+        except TonieCloudAPIError as err:
+            raise vol.Invalid(str(err)) from err
+
     # ── Creative Tonie services ───────────────────────────────────────────────
 
     async def handle_clear_chapters(call):
@@ -300,7 +312,7 @@ def _register_services(hass: HomeAssistant) -> None:
         DOMAIN, "apply_tune", handle_apply_tune,
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
-            vol.Required("tune_id"): cv.string,
+            vol.Required("tune_id"): cloud_id,
         }),
     )
 
@@ -441,7 +453,7 @@ def _register_services(hass: HomeAssistant) -> None:
         DOMAIN, "set_bedtime_schedule", handle_set_bedtime_schedule,
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
-            vol.Optional("schedule_id"): cv.string,
+            vol.Optional("schedule_id"): cloud_id,
             vol.Optional("name"): cv.string,
             vol.Optional("sleep_time"): vol.All(cv.time, lambda t: t.strftime("%H:%M")),
             vol.Optional("wakeup_time"): vol.All(cv.time, lambda t: t.strftime("%H:%M")),
@@ -458,7 +470,7 @@ def _register_services(hass: HomeAssistant) -> None:
         DOMAIN, "delete_bedtime_schedule", handle_delete_bedtime_schedule,
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
-            vol.Required("schedule_id"): cv.string,
+            vol.Required("schedule_id"): cloud_id,
         }),
     )
 
@@ -472,7 +484,7 @@ def _register_services(hass: HomeAssistant) -> None:
 
     hass.services.async_register(
         DOMAIN, "redeem_voucher", handle_redeem_voucher,
-        schema=vol.Schema({vol.Required("code"): cv.string}),
+        schema=vol.Schema({vol.Required("code"): cloud_id}),
     )
 
     # ── Notification services ─────────────────────────────────────────────────
@@ -499,7 +511,7 @@ def _register_services(hass: HomeAssistant) -> None:
 
     hass.services.async_register(
         DOMAIN, "accept_invitation", handle_accept_invitation,
-        schema=vol.Schema({vol.Required("invitation_id"): cv.string}),
+        schema=vol.Schema({vol.Required("invitation_id"): cloud_id}),
     )
 
     async def handle_decline_invitation(call):
@@ -511,7 +523,7 @@ def _register_services(hass: HomeAssistant) -> None:
 
     hass.services.async_register(
         DOMAIN, "decline_invitation", handle_decline_invitation,
-        schema=vol.Schema({vol.Required("invitation_id"): cv.string}),
+        schema=vol.Schema({vol.Required("invitation_id"): cloud_id}),
     )
 
 
