@@ -7,6 +7,7 @@ import logging
 import os
 from datetime import datetime, timedelta, timezone
 
+from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, SupportsResponse, callback
@@ -14,6 +15,8 @@ from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
     ConfigEntryNotReady,
     ServiceValidationError,
+    Unauthorized,
+    UnknownUser,
 )
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -211,6 +214,24 @@ def _register_services(hass: HomeAssistant) -> None:
         except TonieCloudAPIError as err:
             raise vol.Invalid(str(err)) from err
 
+    def entity_action(handler):
+        """Only let users run an action on entities they are allowed to control."""
+        async def _checked(call):
+            if call.context.user_id:
+                user = await hass.auth.async_get_user(call.context.user_id)
+                if user is None:
+                    raise UnknownUser(context=call.context)
+                entity_id = call.data["entity_id"]
+                if not user.permissions.check_entity(entity_id, POLICY_CONTROL):
+                    raise Unauthorized(
+                        context=call.context, entity_id=entity_id, permission=POLICY_CONTROL
+                    )
+            return await handler(call)
+        return _checked
+
+    # Actions that delete content or act on the whole Tonie account are limited
+    # to administrators (automations can still run them).
+
     # ── Creative Tonie services ───────────────────────────────────────────────
 
     async def handle_clear_chapters(call):
@@ -219,8 +240,8 @@ def _register_services(hass: HomeAssistant) -> None:
             await client.clear_chapters(hh_id, t_id)
             await _refresh_all(hass)
 
-    hass.services.async_register(
-        DOMAIN, "clear_chapters", handle_clear_chapters,
+    async_register_admin_service(
+        hass, DOMAIN, "clear_chapters", handle_clear_chapters,
         schema=vol.Schema({vol.Required("entity_id"): cv.string}),
     )
 
@@ -231,7 +252,7 @@ def _register_services(hass: HomeAssistant) -> None:
             await _refresh_all(hass)
 
     hass.services.async_register(
-        DOMAIN, "sort_chapters", handle_sort_chapters,
+        DOMAIN, "sort_chapters", entity_action(handle_sort_chapters),
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
             vol.Optional("sort_by", default="title"): vol.In(["title", "filename", "date", "random"]),
@@ -244,8 +265,8 @@ def _register_services(hass: HomeAssistant) -> None:
             await client.remove_chapter(hh_id, t_id, call.data["chapter_id"])
             await _refresh_all(hass)
 
-    hass.services.async_register(
-        DOMAIN, "remove_chapter", handle_remove_chapter,
+    async_register_admin_service(
+        hass, DOMAIN, "remove_chapter", handle_remove_chapter,
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
             vol.Required("chapter_id"): cv.string,
@@ -266,7 +287,7 @@ def _register_services(hass: HomeAssistant) -> None:
                 _LOGGER.error("move_chapter failed: %s", err)
 
     hass.services.async_register(
-        DOMAIN, "move_chapter", handle_move_chapter,
+        DOMAIN, "move_chapter", entity_action(handle_move_chapter),
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
             vol.Required("chapter_id"): cv.string,
@@ -281,7 +302,7 @@ def _register_services(hass: HomeAssistant) -> None:
             await _refresh_all(hass)
 
     hass.services.async_register(
-        DOMAIN, "rename_tonie", handle_rename_tonie,
+        DOMAIN, "rename_tonie", entity_action(handle_rename_tonie),
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
             vol.Required("name"): cv.string,
@@ -294,8 +315,8 @@ def _register_services(hass: HomeAssistant) -> None:
             await client.redeem_token_to_creative_tonie(hh_id, t_id, call.data["token"])
             await _refresh_all(hass)
 
-    hass.services.async_register(
-        DOMAIN, "redeem_content_token", handle_redeem_token,
+    async_register_admin_service(
+        hass, DOMAIN, "redeem_content_token", handle_redeem_token,
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
             vol.Required("token"): cv.string,
@@ -309,7 +330,7 @@ def _register_services(hass: HomeAssistant) -> None:
             await _refresh_all(hass)
 
     hass.services.async_register(
-        DOMAIN, "apply_tune", handle_apply_tune,
+        DOMAIN, "apply_tune", entity_action(handle_apply_tune),
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
             vol.Required("tune_id"): cloud_id,
@@ -323,7 +344,7 @@ def _register_services(hass: HomeAssistant) -> None:
             await _refresh_all(hass)
 
     hass.services.async_register(
-        DOMAIN, "remove_tune", handle_remove_tune,
+        DOMAIN, "remove_tune", entity_action(handle_remove_tune),
         schema=vol.Schema({vol.Required("entity_id"): cv.string}),
     )
 
@@ -373,7 +394,7 @@ def _register_services(hass: HomeAssistant) -> None:
             await _refresh_all(hass)
 
     hass.services.async_register(
-        DOMAIN, "rename_toniebox", handle_rename_toniebox,
+        DOMAIN, "rename_toniebox", entity_action(handle_rename_toniebox),
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
             vol.Required("name"): cv.string,
@@ -411,7 +432,7 @@ def _register_services(hass: HomeAssistant) -> None:
             )
 
     hass.services.async_register(
-        DOMAIN, "sleeptimer", handle_sleeptimer,
+        DOMAIN, "sleeptimer", entity_action(handle_sleeptimer),
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
             vol.Required("minutes"): vol.All(vol.Coerce(int), vol.Range(min=0, max=1092)),
@@ -450,7 +471,7 @@ def _register_services(hass: HomeAssistant) -> None:
         await _refresh_all(hass)
 
     hass.services.async_register(
-        DOMAIN, "set_bedtime_schedule", handle_set_bedtime_schedule,
+        DOMAIN, "set_bedtime_schedule", entity_action(handle_set_bedtime_schedule),
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
             vol.Optional("schedule_id"): cloud_id,
@@ -467,7 +488,7 @@ def _register_services(hass: HomeAssistant) -> None:
         supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(
-        DOMAIN, "delete_bedtime_schedule", handle_delete_bedtime_schedule,
+        DOMAIN, "delete_bedtime_schedule", entity_action(handle_delete_bedtime_schedule),
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
             vol.Required("schedule_id"): cloud_id,
@@ -482,8 +503,8 @@ def _register_services(hass: HomeAssistant) -> None:
             await _refresh_all(hass)
             return
 
-    hass.services.async_register(
-        DOMAIN, "redeem_voucher", handle_redeem_voucher,
+    async_register_admin_service(
+        hass, DOMAIN, "redeem_voucher", handle_redeem_voucher,
         schema=vol.Schema({vol.Required("code"): cloud_id}),
     )
 
@@ -495,8 +516,8 @@ def _register_services(hass: HomeAssistant) -> None:
             await _refresh_all(hass)
             return
 
-    hass.services.async_register(
-        DOMAIN, "dismiss_all_notifications", handle_dismiss_notifications,
+    async_register_admin_service(
+        hass, DOMAIN, "dismiss_all_notifications", handle_dismiss_notifications,
         schema=vol.Schema({}),
     )
 
@@ -509,8 +530,8 @@ def _register_services(hass: HomeAssistant) -> None:
             await _refresh_all(hass)
             return
 
-    hass.services.async_register(
-        DOMAIN, "accept_invitation", handle_accept_invitation,
+    async_register_admin_service(
+        hass, DOMAIN, "accept_invitation", handle_accept_invitation,
         schema=vol.Schema({vol.Required("invitation_id"): cloud_id}),
     )
 
@@ -521,8 +542,8 @@ def _register_services(hass: HomeAssistant) -> None:
             await _refresh_all(hass)
             return
 
-    hass.services.async_register(
-        DOMAIN, "decline_invitation", handle_decline_invitation,
+    async_register_admin_service(
+        hass, DOMAIN, "decline_invitation", handle_decline_invitation,
         schema=vol.Schema({vol.Required("invitation_id"): cloud_id}),
     )
 

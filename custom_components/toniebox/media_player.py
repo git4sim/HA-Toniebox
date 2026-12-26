@@ -14,6 +14,7 @@ from homeassistant.components.media_player import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.translation import (
     async_get_cached_translations,
@@ -144,6 +145,11 @@ class CreativeToniePlayer(CoordinatorEntity, MediaPlayerEntity):
         if media_id.startswith("sort:"):
             await client.sort_chapters(self._hh_id, self._t_id, media_id.split(":", 1)[1])
         elif media_id == "clear":
+            # Same rule as the clear_chapters action.
+            if self._context and self._context.user_id:
+                user = await self.hass.auth.async_get_user(self._context.user_id)
+                if user is None or not user.is_admin:
+                    raise Unauthorized(context=self._context, entity_id=self.entity_id)
             await client.clear_chapters(self._hh_id, self._t_id)
         else:
             _LOGGER.warning("Unsupported media_id: %s", media_id)

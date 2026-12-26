@@ -204,6 +204,8 @@ Each device appears under **Settings → Devices & Services → Toniebox** with 
 
 ## Services
 
+These actions can only be called by Home Assistant administrators. Automations can use them too, but a script fails if a non-admin starts it: `clear_chapters`, `remove_chapter`, `upload_audio`, `redeem_content_token`, `redeem_voucher`, `dismiss_all_notifications`, `accept_invitation` and `decline_invitation`. All other actions require permission to control the target entity.
+
 ### `toniebox.sort_chapters` — Sort Chapters
 
 ```yaml
@@ -256,7 +258,7 @@ data:
 
 Supported formats: `mp3`, `ogg`, `wav`, `flac`, `m4a`, `aac`, `opus`.
 
-This action can only be called by Home Assistant administrators (automations and scripts are allowed), because it reads a file from the host.
+This action can only be called by Home Assistant administrators (automations are allowed too), because it reads a file from the host.
 
 ### `toniebox.rename_tonie` — Rename Tonie
 
@@ -748,6 +750,8 @@ Jedes Gerät erscheint unter **Einstellungen → Geräte & Dienste → Toniebox*
 
 ## Services
 
+Diese Actions dürfen nur Home-Assistant-Administratoren aufrufen. Automationen können sie ebenfalls nutzen, ein Skript schlägt aber fehl, wenn es ein Nicht-Administrator startet: `clear_chapters`, `remove_chapter`, `upload_audio`, `redeem_content_token`, `redeem_voucher`, `dismiss_all_notifications`, `accept_invitation` und `decline_invitation`. Für alle anderen Actions muss der Benutzer die jeweilige Entity steuern dürfen.
+
 ### `toniebox.sort_chapters` — Kapitel sortieren
 
 ```yaml
@@ -800,7 +804,7 @@ data:
 
 Unterstützte Formate: `mp3`, `ogg`, `wav`, `flac`, `m4a`, `aac`, `opus`.
 
-Diese Action dürfen nur Home-Assistant-Administratoren aufrufen (Automationen und Skripte funktionieren weiterhin), da sie eine Datei vom Host liest.
+Diese Action dürfen nur Home-Assistant-Administratoren aufrufen (Automationen funktionieren weiterhin), da sie eine Datei vom Host liest.
 
 ### `toniebox.rename_tonie` — Tonie umbenennen
 
