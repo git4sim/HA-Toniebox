@@ -77,6 +77,8 @@ ICI_TOPIC_BEDTIME = "app-reply/bedtime-state"
 # {"tonie": "<id>"}: there is newer content for this Tonie. If it is the one
 # playing, the box keeps the old content until playback is restarted.
 ICI_TOPIC_FRESH = "fresh-tonies"
+# Box settings that were just changed, as API field names: {"maxVolume": 50, ...}
+ICI_TOPIC_CHANGED = "changed-properties"
 # {"tone": "<key>"|null}: set while an alarm (or its preview) is sounding.
 ICI_TOPIC_ALARM = "app-reply/alarm"
 
@@ -90,6 +92,25 @@ ICI_CMD_SLEEP_TIMER = "stl"        # {"state": "on"|"off", "duration": <seconds>
 ICI_CMD_SLEEP_NOW = "sleep"        # {}
 # {"tone": "<key>", "volume": N, "morningLight": bool}; {"tone": null} stops it
 ICI_CMD_ALARM_PREVIEW = "alarm-preview"
+
+# API field → coordinator key of the settings pushed via ICI_TOPIC_CHANGED
+BOX_SETTINGS = {
+    "name": "name",
+    "lightringBrightness": "lightring_brightness",
+    "bedtimeLightringBrightness": "bedtime_lightring_brightness",
+    "bedtimeLightringColor": "bedtime_lightring_color",
+    "bedtimeMaxVolume": "bedtime_max_volume",
+    "bedtimeMaxHeadphoneVolume": "bedtime_max_headphone_volume",
+    "skippingEnabled": "skipping_enabled",
+    "skippingDirection": "skipping_direction",
+    "scrubbingEnabled": "scrubbing_enabled",
+    "maxVolume": "max_volume",
+    "maxHeadphoneVolume": "max_headphone_volume",
+    "language": "language",
+    "timezone": "timezone",
+    "ageMode": "age_mode",
+    "offlineMode": "offline_mode",
+}
 
 # Alarm tone the official app preselects
 DEFAULT_ALARM_TONE = "alarmLoop1.opus"

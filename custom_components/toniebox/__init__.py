@@ -30,6 +30,7 @@ from .const import (
     DOMAIN, CONF_USERNAME, CONF_PASSWORD, UPDATE_INTERVAL_MINUTES,
     ICI_TOPIC_BATTERY, ICI_TOPIC_ONLINE, ICI_TOPIC_HEADPHONES, ICI_TOPIC_SETTINGS,
     ICI_TOPIC_PLAYBACK, ICI_TOPIC_VOLUME, ICI_TOPIC_BEDTIME, ICI_TOPIC_FRESH, ICI_TOPIC_ALARM,
+    ICI_TOPIC_CHANGED, BOX_SETTINGS,
     ICI_CMD_PLAYBACK, ICI_CMD_VOLUME, ICI_VOLUME_MIN_LEVEL, ICI_VOLUME_MAX_LEVEL,
     ICI_CMD_SLEEP_TIMER, ICI_CMD_SLEEP_NOW, ICI_CMD_ALARM_PREVIEW,
     ALARM_PREVIEW_VOLUME, DEFAULT_ALARM_TONE,
@@ -939,6 +940,16 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
             else:
                 tb["sleep_timer"] = {}
             updated = True
+
+        elif subtopic == ICI_TOPIC_CHANGED and isinstance(payload, dict):
+            for field, value in payload.items():
+                if key := BOX_SETTINGS.get(field):
+                    tb[key] = value
+                    updated = True
+            # Confirm with a poll: the message may be an old one the broker kept,
+            # or be about something that isn't pushed (such as the schedules).
+            if payload:
+                self.hass.async_create_task(self.async_request_refresh())
 
         elif subtopic == ICI_TOPIC_ALARM:
             tb["alarm_tone"] = payload.get("tone") if isinstance(payload, dict) else None
