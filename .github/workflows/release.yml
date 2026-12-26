@@ -12,12 +12,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Bump version in manifest.json
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          VERSION="${{ github.ref_name }}"
-          VERSION="${VERSION#v}"  # strip leading 'v'
+          VERSION="${TAG#v}"  # strip leading 'v'
           jq --arg v "$VERSION" '.version = $v' \
             custom_components/toniebox/manifest.json > /tmp/manifest.json
           mv /tmp/manifest.json custom_components/toniebox/manifest.json
@@ -30,7 +31,7 @@ jobs:
           cd ..
 
       - name: Create Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: toniebox.zip
           body: |
