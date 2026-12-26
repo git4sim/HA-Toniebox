@@ -892,9 +892,12 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
             }
             updated = True
 
-        elif subtopic == ICI_TOPIC_SETTINGS:
-            tb["settings_applied"] = True
-            updated = True
+        elif subtopic == ICI_TOPIC_SETTINGS and isinstance(payload, dict):
+            # {"settingsApplied": bool}
+            applied = payload.get("settingsApplied")
+            if isinstance(applied, bool):
+                tb["settings_applied"] = applied
+                updated = True
 
         elif subtopic == ICI_TOPIC_VOLUME and isinstance(payload, dict):
             # Live playback volume: {"level": N, "hardwarePercentage": P}.
