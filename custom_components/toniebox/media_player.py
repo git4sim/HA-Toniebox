@@ -279,7 +279,7 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
         if not self._placed_tonie():
             return MediaPlayerState.ON if self._tb.get("last_seen") else MediaPlayerState.OFF
         ps = self._playback_state
-        if ps.get("ended"):
+        if ps.get("ended") or ps.get("blocked"):
             return MediaPlayerState.IDLE
         if ps.get("paused"):
             return MediaPlayerState.PAUSED
