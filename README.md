@@ -260,6 +260,14 @@ Supported formats: `mp3`, `ogg`, `wav`, `flac`, `m4a`, `aac`, `opus`.
 
 This action can only be called by Home Assistant administrators (automations are allowed too), because it reads a file from the host.
 
+The file has to be in a folder Home Assistant may read: a media folder (such as `/media`), `/config/www`, or a folder listed in [`allowlist_external_dirs`](https://www.home-assistant.io/integrations/homeassistant/#allowlist_external_dirs). For the example above:
+
+```yaml
+homeassistant:
+  allowlist_external_dirs:
+    - /config/tonie_audio
+```
+
 ### `toniebox.rename_tonie` — Rename Tonie
 
 ```yaml
@@ -805,6 +813,14 @@ data:
 Unterstützte Formate: `mp3`, `ogg`, `wav`, `flac`, `m4a`, `aac`, `opus`.
 
 Diese Action dürfen nur Home-Assistant-Administratoren aufrufen (Automationen funktionieren weiterhin), da sie eine Datei vom Host liest.
+
+Die Datei muss in einem Ordner liegen, den Home Assistant lesen darf: ein Medienordner (z. B. `/media`), `/config/www` oder ein Ordner aus [`allowlist_external_dirs`](https://www.home-assistant.io/integrations/homeassistant/#allowlist_external_dirs). Für das Beispiel oben:
+
+```yaml
+homeassistant:
+  allowlist_external_dirs:
+    - /config/tonie_audio
+```
 
 ### `toniebox.rename_tonie` — Tonie umbenennen
 

@@ -363,7 +363,13 @@ def _register_services(hass: HomeAssistant) -> None:
         if not title:
             title = os.path.splitext(filename)[0]
 
-        # isfile() is blocking I/O too, so it runs in the executor with the read.
+        # Resolving the path and isfile() are blocking I/O too, so they run in the
+        # executor with the read.
+        if not await hass.async_add_executor_job(hass.config.is_allowed_path, file_path):
+            raise ServiceValidationError(
+                f"upload_audio: no access to {file_path}. Add its folder to "
+                "allowlist_external_dirs in configuration.yaml or use a media folder."
+            )
         file_data = await hass.async_add_executor_job(_read_file, file_path)
         if file_data is None:
             raise ServiceValidationError(f"upload_audio: file not found: {file_path}")
