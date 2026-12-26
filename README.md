@@ -310,7 +310,7 @@ service: toniebox.sleeptimer
 data:
   entity_id: media_player.my_toniebox
   minutes: 480            # maximum 1092, see below
-  one_time_alarm: true    # a one-time alarm has to be armed again every night
+  one_time_alarm: true    # default with an alarm; has to be armed again every night
   alarm:
     tone: "alarmLoop1.opus"
     volume: 100
@@ -864,7 +864,7 @@ service: toniebox.sleeptimer
 data:
   entity_id: media_player.meine_toniebox
   minutes: 480            # maximal 1092, siehe unten
-  one_time_alarm: true    # ein Einmal-Wecker muss jeden Tag neu gesetzt werden
+  one_time_alarm: true    # Standard mit Wecker; muss jeden Tag neu gesetzt werden
   alarm:
     tone: "alarmLoop1.opus"
     volume: 100

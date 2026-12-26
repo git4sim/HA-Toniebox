@@ -435,7 +435,8 @@ def _register_services(hass: HomeAssistant) -> None:
                     "tone": alarm.get("tone", "alarmLoop1.opus"),
                     "volume": int(alarm.get("volume", 100)),
                 } if alarm else None,
-                bool(call.data.get("one_time_alarm", False)),
+                # The official app always arms these alarms as one-time alarms.
+                call.data.get("one_time_alarm", alarm is not None),
             )
 
     hass.services.async_register(
@@ -443,7 +444,7 @@ def _register_services(hass: HomeAssistant) -> None:
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
             vol.Required("minutes"): vol.All(vol.Coerce(int), vol.Range(min=0, max=1092)),
-            vol.Optional("one_time_alarm", default=False): bool,
+            vol.Optional("one_time_alarm"): cv.boolean,
             vol.Optional("alarm"): vol.Schema({
                 vol.Optional("tone", default="alarmLoop1.opus"): str,
                 vol.Optional("volume", default=100): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),

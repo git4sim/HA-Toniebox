@@ -175,8 +175,9 @@ sleeptimer:
     one_time_alarm:
       name: One-Time Alarm
       description: >
-        Arm the alarm as a one-time alarm. A one-time alarm fires once and has to
-        be armed again the next day.
+        Arm the alarm as a one-time alarm, which fires once and has to be armed
+        again the next day. On by default when an alarm is given, like in the
+        official app.
       required: false
       selector:
         boolean:
