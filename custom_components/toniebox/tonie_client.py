@@ -830,7 +830,7 @@ class TonieCloudClient:
         file_id = ticket.get("fileId")
         request = ticket.get("request") or {}
         if not file_id or not request.get("url"):
-            raise TonieCloudAPIError(f"POST /file returned no upload ticket: {ticket}")
+            raise TonieCloudAPIError("POST /file returned no upload ticket")
 
         ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "mp3"
         content_type = _AUDIO_CONTENT_TYPES.get(ext, "audio/mpeg")

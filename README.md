@@ -122,7 +122,7 @@ Each device appears under **Settings → Devices & Services → Toniebox** with 
 
 | Entity | Description |
 |---|---|
-| `sensor.<household>_account` | Logged-in account (email) |
+| `sensor.<household>_account` | Logged-in account (email), disabled by default |
 | `sensor.<household>_creative_tonies` | Number of Creative Tonies |
 | `sensor.<household>_tonieboxes` | Number of Tonieboxes |
 | `sensor.<household>_children` | Number of child profiles |
@@ -676,7 +676,7 @@ Jedes Gerät erscheint unter **Einstellungen → Geräte & Dienste → Toniebox*
 
 | Entity | Beschreibung |
 |---|---|
-| `sensor.<haushalt>_account` | Angemeldetes Konto (E-Mail) |
+| `sensor.<haushalt>_account` | Angemeldetes Konto (E-Mail), standardmäßig deaktiviert |
 | `sensor.<haushalt>_creative_tonies` | Anzahl Creative Tonies |
 | `sensor.<haushalt>_tonieboxen` | Anzahl Tonieboxen |
 | `sensor.<haushalt>_kinder` | Anzahl Kinder-Profile |
