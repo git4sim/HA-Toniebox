@@ -103,6 +103,8 @@ class TonieboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except Exception:
                 errors["base"] = "unknown"
             else:
+                await self.async_set_unique_id(user_input[CONF_USERNAME].lower())
+                self._abort_if_unique_id_mismatch(reason="wrong_account")
                 entry = self.hass.config_entries.async_get_entry(
                     self.context["entry_id"]
                 )

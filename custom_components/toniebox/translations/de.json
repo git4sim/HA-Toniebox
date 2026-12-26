@@ -24,6 +24,7 @@
       "unknown": "Ein unbekannter Fehler ist aufgetreten."
     },
     "abort": {
+      "wrong_account": "Bitte melde dich mit demselben Konto wie zuvor an. Für ein anderes Konto füge die Integration erneut hinzu.",
       "already_configured": "Dieses Toniebox-Konto ist bereits eingerichtet.",
       "reauth_successful": "Die erneute Anmeldung war erfolgreich."
     }

@@ -24,6 +24,7 @@
       "unknown": "Une erreur inattendue s'est produite."
     },
     "abort": {
+      "wrong_account": "Connectez-vous avec le même compte qu'avant. Pour utiliser un autre compte, ajoutez à nouveau l'intégration.",
       "already_configured": "Ce compte Toniebox est déjà configuré.",
       "reauth_successful": "La reconnexion a réussi."
     }

@@ -24,6 +24,7 @@
       "unknown": "An unexpected error occurred."
     },
     "abort": {
+      "wrong_account": "Please log in with the same account as before. To use another account, add the integration again.",
       "already_configured": "This Toniebox account is already configured.",
       "reauth_successful": "Re-authentication was successful."
     }
