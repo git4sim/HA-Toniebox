@@ -205,7 +205,6 @@
     "switch": {
       "skipping": {"name": "Klappsen zum Überspringen"},
       "scrubbing": {"name": "Neigen zum Zurück- und Vorspulen"},
-      "offline_mode": {"name": "Offline-Modus"},
       "accelerometer": {"name": "Kippen & Klopfen"},
       "private": {"name": "Nur in diesem Haushalt abspielen"},
       "live": {"name": "Live-Funktion"},
@@ -227,6 +226,7 @@
       "toniebox_image": {"name": "Bild"}
     },
     "binary_sensor": {
+      "offline_mode": {"name": "Offline-Modus"},
       "online": {"name": "Online"},
       "led_active": {"name": "LED aktiv"},
       "currently_active": {"name": "Gerade aktiv"},

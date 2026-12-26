@@ -34,6 +34,7 @@ async def async_setup_entry(
             entities += [
                 TonieboxOnlineSensor(coordinator, hh_id, tb_id),
                 TonieboxLEDSensor(coordinator, hh_id, tb_id),
+                TonieboxOfflineModeSensor(coordinator, hh_id, tb_id),
             ]
             # ICI sensors — TNG boxes only (via real-time push)
             if is_tng_box(tb):
@@ -168,6 +169,21 @@ class TonieboxLEDSensor(_TbBin):
     @property
     def is_on(self) -> bool:
         return self._tb.get("led", True)
+
+
+class TonieboxOfflineModeSensor(_TbBin):
+    """Whether the box is in offline mode (read-only, set on the box itself)."""
+
+    _attr_icon = "mdi:cloud-off-outline"
+    _attr_translation_key = "offline_mode"
+
+    def __init__(self, coordinator, hh_id, tb_id):
+        super().__init__(coordinator, hh_id, tb_id)
+        self._attr_unique_id = f"tb_{tb_id}_offline_mode"
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._tb.get("offline_mode", False))
 
 
 class TonieboxChargingSensor(_TbBin):

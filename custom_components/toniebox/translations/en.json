@@ -205,7 +205,6 @@
     "switch": {
       "skipping": {"name": "Skip with Ear Press"},
       "scrubbing": {"name": "Tilt to Scrub"},
-      "offline_mode": {"name": "Offline Mode"},
       "accelerometer": {"name": "Tilt & Tap"},
       "private": {"name": "Play in This Household Only"},
       "live": {"name": "Live Mode"},
@@ -227,6 +226,7 @@
       "toniebox_image": {"name": "Image"}
     },
     "binary_sensor": {
+      "offline_mode": {"name": "Offline Mode"},
       "online": {"name": "Online"},
       "led_active": {"name": "LED Active"},
       "currently_active": {"name": "Currently Active"},

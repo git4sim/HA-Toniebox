@@ -1,11 +1,11 @@
 """Switch platform — Toniebox settings switches + Tonie property switches."""
 from __future__ import annotations
 
-import logging
 from homeassistant.core import callback
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -13,14 +13,19 @@ from .const import DOMAIN, is_tng_box
 from .content_tonie import ContentTonieLockSwitch, DiscLockSwitch
 from .device_info import toniebox_device_info, creative_tonie_device_info, forget_removed_ids
 
-_LOGGER = logging.getLogger(__name__)
-
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = hass.data[DOMAIN][entry.entry_id]
     entities: list = []
+
+    # Offline mode can't be changed remotely and is a binary sensor now.
+    ent_reg = er.async_get(hass)
+    for hh in coordinator.data.get("households", {}).values():
+        for tb_id in hh.get("tonieboxes", {}):
+            if old := ent_reg.async_get_entity_id("switch", DOMAIN, f"tb_{tb_id}_offline_mode"):
+                ent_reg.async_remove(old)
 
     for hh_id, hh in coordinator.data.get("households", {}).items():
         for tb_id, tb in hh.get("tonieboxes", {}).items():
@@ -30,7 +35,6 @@ async def async_setup_entry(
             entities += [
                 TonieboxSkippingSwitch(coordinator, hh_id, tb_id),
                 TonieboxScrubbingSwitch(coordinator, hh_id, tb_id),
-                TonieboxOfflineModeSwitch(coordinator, hh_id, tb_id),
             ]
             # Older boxes only (no tngSettings feature)
             if not is_tng:
@@ -184,33 +188,6 @@ class TonieboxScrubbingSwitch(_TbSwitch):
     async def async_turn_off(self, **kw):
         self._optimistic_toggle(False)
         await self._patch({"scrubbingEnabled": False})
-
-
-class TonieboxOfflineModeSwitch(_TbSwitch):
-    """Whether the box is running in offline mode (no cloud contact)."""
-    _attr_icon = "mdi:cloud-off-outline"
-
-    def __init__(self, coordinator, hh_id, tb_id):
-        super().__init__(coordinator, hh_id, tb_id)
-        self._attr_unique_id = f"tb_{tb_id}_offline_mode"
-        self._attr_translation_key = "offline_mode"
-
-    @property
-    def is_on(self) -> bool:
-        if self._optimistic_state is not None:
-            return self._optimistic_state
-        return self._tb.get("offline_mode", False)
-
-    # offlineMode is read-only in the API — switch is display-only
-    @property
-    def available(self) -> bool:
-        return True
-
-    async def async_turn_on(self, **kw):
-        _LOGGER.warning("offlineMode is read-only via REST API and cannot be changed here.")
-
-    async def async_turn_off(self, **kw):
-        _LOGGER.warning("offlineMode is read-only via REST API and cannot be changed here.")
 
 
 class TonieboxAccelerometerSwitch(_TbSwitch):

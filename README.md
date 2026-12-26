@@ -54,7 +54,7 @@
 - 🔘 **Buttons** to sort (title / filename / date), shuffle, clear and refresh
 - 🔀 **Shuffle** the chapter order on demand (`sort_chapters` with `sort_by: random`) or automatically **on swap** — a per-Creative-Tonie switch that reshuffles a Tonie once a different one replaces it on a box
 - 🔴 **Binary Sensors** for transcoding, live mode, household lock, active figure and running sleep timer
-- 🎛️ **Switches** for LED, chapter skipping, scrubbing, offline mode, household lock
+- 🎛️ **Switches** for LED, chapter skipping, scrubbing, household lock
 - 🌐 **Select entities** for language, LED level, tap direction, age mode
 - ⚙️ **Services** for automations: sleeptimer, sort, clear, rename, apply tune, redeem voucher and more
 - 🌍 **Translations** for English, German, French, Spanish and Italian
@@ -141,7 +141,7 @@ Each device appears under **Settings → Devices & Services → Toniebox** with 
 | `sensor.<toniebox>_settings_applied` | Whether the latest settings have been transmitted |
 | `switch.<toniebox>_skip_chapters` | Chapter skipping via tap on/off |
 | `switch.<toniebox>_scrubbing` | Scrubbing by tilting on/off |
-| `switch.<toniebox>_offline_mode` | Offline mode |
+| `binary_sensor.<toniebox>_offline_mode` | Whether offline mode is on (can only be changed on the box) |
 | `switch.<toniebox>_tilt_and_tap` | Accelerometer on/off (older boxes) |
 | `sensor.<toniebox>_firmware` | Current firmware version |
 | `sensor.<toniebox>_last_seen` | Timestamp of last connection |
@@ -608,7 +608,7 @@ That means: it works — but **edge cases may occur**. PRs, bug reports and impr
 - 🔘 **Buttons** zum Sortieren (Titel / Dateiname / Datum), Mischen, Leeren und Aktualisieren
 - 🔀 **Mischen** der Kapitelreihenfolge auf Wunsch (`sort_chapters` mit `sort_by: random`) oder automatisch **beim Wechsel** — ein Schalter pro Creative Tonie, der einen Tonie neu mischt, sobald er auf einer Box durch einen anderen ersetzt wird
 - 🔴 **Binary Sensors** für Transcoding, Live-Modus, Haushalt-Lock, aktive Figur und laufenden Schlaftimer
-- 🎛️ **Switches** für LED, Kapitel-Überspringen, Scrubbing, Offline-Modus, Haushalt-Sperren
+- 🎛️ **Switches** für LED, Kapitel-Überspringen, Scrubbing, Haushalt-Sperren
 - 🌐 **Select-Entities** für Sprache, LED-Level, Tap-Richtung, Alters-Modus
 - ⚙️ **Services** für Automationen: Schlaftimer, sortieren, löschen, umbenennen, Tune aufspielen, Gutschein einlösen u.v.m.
 - 🌍 **Übersetzungen** für Deutsch, Englisch, Französisch, Spanisch und Italienisch
@@ -695,7 +695,7 @@ Jedes Gerät erscheint unter **Einstellungen → Geräte & Dienste → Toniebox*
 | `sensor.<toniebox>_einstellungen_uebertragen` | Ob die aktuellen Einstellungen übertragen wurden |
 | `switch.<toniebox>_kapitel_ueberspringen` | Kapitel-Überspringen per Tippen ein/aus |
 | `switch.<toniebox>_vorspulen_zurueckspulen` | Scrubbing durch Kippen ein/aus |
-| `switch.<toniebox>_offline_modus` | Offline-Modus |
+| `binary_sensor.<toniebox>_offline_modus` | Ob der Offline-Modus an ist (nur an der Box änderbar) |
 | `switch.<toniebox>_kippen_und_klopfen` | Beschleunigungssensor ein/aus (ältere Boxen) |
 | `sensor.<toniebox>_firmware` | Aktuelle Firmware-Version |
 | `sensor.<toniebox>_zuletzt_gesehen` | Zeitstempel der letzten Verbindung |

@@ -229,6 +229,7 @@
       "toniebox_image": {"name": "Immagine"}
     },
     "binary_sensor": {
+      "offline_mode": {"name": "Modalità offline"},
       "charging": {"name": "In carica"},
       "headphones_connected": {"name": "Collegato"},
       "sleeptimer_active": {"name": "Timer di spegnimento attivo"}
@@ -295,9 +296,6 @@
       },
       "scrubbing": {
         "name": "Inclina per tornare indietro"
-      },
-      "offline_mode": {
-        "name": "Modalità offline"
       },
       "accelerometer": {
         "name": "Inclina e tocca"
