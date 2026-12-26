@@ -586,6 +586,8 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
         # (not on every ICI push, which also notifies coordinator listeners).
         self._poll_seq = 0
         self._cleanup_seq = -1
+        # tb_id → keys changed by live messages since the running poll started
+        self._live_changes: dict[str, set[str]] = {}
         # Content Tonie id → (current language, supported languages)
         self.tonie_languages: dict[str, tuple[str | None, list[str]]] = {}
         # Alarm tones offered by the cloud (key → label) and the tone picked per
@@ -883,6 +885,7 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
             return
 
         updated = False
+        before = dict(tb)
 
         if subtopic == ICI_TOPIC_BATTERY and isinstance(payload, dict):
             battery = {
@@ -999,7 +1002,32 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
 
         if updated:
             tb["last_seen"] = datetime.now(timezone.utc)
-            self.async_set_updated_data(data)
+            self._live_changes.setdefault(tb_id, set()).update(
+                key for key, value in tb.items() if value is not before.get(key)
+            )
+            # Not async_set_updated_data(): that cancels a waiting refresh and
+            # restarts the poll interval with every message.
+            self.last_update_success = True
+            self.async_update_listeners()
+
+    def _keep_live_changes(self, result: dict) -> None:
+        """Carry over what live messages changed while the poll was running.
+
+        A poll takes a while, so its data can be older than those messages.
+        """
+        for hh_id, hh in ((self.data or {}).get("households") or {}).items():
+            new_boxes = result["households"].get(hh_id, {}).get("tonieboxes", {})
+            for tb_id, tb in hh.get("tonieboxes", {}).items():
+                new = new_boxes.get(tb_id)
+                if new is None:
+                    continue
+                keys = self._live_changes.get(tb_id, set())
+                if "placement" in keys:
+                    old_id = (new["placement"].get("tonie") or {}).get("id")
+                    if old_id != (tb["placement"].get("tonie") or {}).get("id"):
+                        new["playback_info"] = {}
+                for key in keys:
+                    new[key] = tb[key]
 
     # ── ICI app-control commands (mirror the official Tonies app) ──────────────
 
@@ -1028,6 +1056,7 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
         sent = self.ici_playback_command(tb.get("mac_address") or "", "restart")
         if sent and tb.get("fresh_tonie"):
             tb["fresh_tonie"] = None
+            self._live_changes.setdefault(tb["id"], set()).add("fresh_tonie")
             self.async_update_listeners()
         return sent
 
@@ -1091,6 +1120,7 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
         return self._ici_publish(mac, ICI_CMD_SLEEP_TIMER, {"state": "off"})
 
     async def _async_update_data(self) -> dict:
+        self._live_changes = {}
         try:
             # _fetch_all tolerates failures of single endpoints, so check the
             # login first to tell bad credentials and outages apart.
@@ -1100,6 +1130,7 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
             raise ConfigEntryAuthFailed(str(err)) from err
         except Exception as err:
             raise UpdateFailed(f"Tonie Cloud error: {err}") from err
+        self._keep_live_changes(result)
         self._poll_seq += 1
         # Detect Tonie swaps from the freshly polled placement and, if enabled,
         # shuffle any displaced Creative Tonie. Never let this break the poll.
