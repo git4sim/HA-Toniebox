@@ -262,6 +262,7 @@
       }
     },
     "select": {
+      "tonie_language": {"name": "Lingua"},
       "alarm_tone": {"name": "Suono della sveglia"},
       "led_level": {
         "name": "Luminosità LED",

@@ -184,6 +184,7 @@
       "max_headphone_volume": {"name": "Max. Headphone Volume"}
     },
     "select": {
+      "tonie_language": {"name": "Language"},
       "alarm_tone": {"name": "Alarm Tone"},
       "led_level": {
         "name": "LED Brightness",

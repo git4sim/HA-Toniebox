@@ -586,6 +586,8 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
         # (not on every ICI push, which also notifies coordinator listeners).
         self._poll_seq = 0
         self._cleanup_seq = -1
+        # Content Tonie id → (current language, supported languages)
+        self.tonie_languages: dict[str, tuple[str | None, list[str]]] = {}
         # Alarm tones offered by the cloud (key → label) and the tone picked per
         # box (tb_id → key). The pick is local, the cloud has no such setting.
         self.alarm_tones: dict[str, str] = {}
@@ -1755,6 +1757,13 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
                 _LOGGER.debug("Could not fetch memberships for %s: %s", hh_id, e)
 
             result["households"][hh_id] = hh_data
+
+        # Kept separate from the main Content Tonie query, so a failure here only
+        # means the languages stay as they were.
+        try:
+            self.tonie_languages = await self.client.get_content_tonie_languages()
+        except Exception as e:
+            _LOGGER.debug("Could not fetch Content Tonie languages: %s", e)
 
         # The tone list hardly ever changes, so it is only fetched until it's there.
         if not self.alarm_tones and any(

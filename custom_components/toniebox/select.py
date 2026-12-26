@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -109,18 +110,21 @@ async def async_setup_entry(
             if "sleepTimerAlarm" in features:
                 entities.append(TonieboxAlarmToneSelect(coordinator, hh_id, tb_id))
 
-    # ── Content Tonie selects ─────────────────────────────────────────────────
-    for hh_id, hh in coordinator.data.get("households", {}).items():
-        for ct_id in hh.get("contenttonies", {}):
-            entities.append(ContentTonieLanguageSelect(coordinator, hh_id, ct_id))
-
     async_add_entities(entities)
 
-    # ── Dynamic registration for Content Tonies ───────────────────────────────
+    # ── Content Tonie languages (only Tonies that have a choice) ──────────────
+    # Earlier versions gave every Tonie a selector that was disabled by default.
+    ent_reg = er.async_get(hass)
+    for ct_id, (_, languages) in coordinator.tonie_languages.items():
+        entity_id = ent_reg.async_get_entity_id("select", DOMAIN, f"content_{ct_id}_language")
+        if not entity_id:
+            continue
+        if len(languages) < 2:
+            ent_reg.async_remove(entity_id)
+        elif ent_reg.async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION:
+            ent_reg.async_update_entity(entity_id, disabled_by=None)
+
     known_ct_ids: set[tuple[str, str]] = set()
-    for hh_id, hh in coordinator.data.get("households", {}).items():
-        for ct_id in hh.get("contenttonies", {}):
-            known_ct_ids.add((hh_id, ct_id))
 
     @callback
     def _async_add_new_select_entities() -> None:
@@ -128,12 +132,14 @@ async def async_setup_entry(
         new_entities: list = []
         for hh_id, hh in coordinator.data.get("households", {}).items():
             for ct_id in hh.get("contenttonies", {}):
-                if (hh_id, ct_id) not in known_ct_ids:
+                _, languages = coordinator.tonie_languages.get(ct_id, (None, []))
+                if len(languages) > 1 and (hh_id, ct_id) not in known_ct_ids:
                     known_ct_ids.add((hh_id, ct_id))
                     new_entities.append(ContentTonieLanguageSelect(coordinator, hh_id, ct_id))
         if new_entities:
             async_add_entities(new_entities)
 
+    _async_add_new_select_entities()
     entry.async_on_unload(coordinator.async_add_listener(_async_add_new_select_entities))
 
 

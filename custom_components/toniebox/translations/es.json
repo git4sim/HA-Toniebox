@@ -262,6 +262,7 @@
       }
     },
     "select": {
+      "tonie_language": {"name": "Idioma"},
       "alarm_tone": {"name": "Tono de alarma"},
       "led_level": {
         "name": "Brillo LED",

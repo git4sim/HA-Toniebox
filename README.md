@@ -55,7 +55,7 @@
 - 🔀 **Shuffle** the chapter order on demand (`sort_chapters` with `sort_by: random`) or automatically **on swap** — a per-Creative-Tonie switch that reshuffles a Tonie once a different one replaces it on a box
 - 🔴 **Binary Sensors** for transcoding, live mode, household lock, active figure and running sleep timer
 - 🎛️ **Switches** for LED, chapter skipping, scrubbing, household lock
-- 🌐 **Select entities** for language, LED level, tap direction, age mode
+- 🌐 **Select entities** for language (box and multi-language Tonies), LED level, tap direction, age mode
 - ⚙️ **Services** for automations: sleeptimer, sort, clear, rename, apply tune, redeem voucher and more
 - 🌍 **Translations** for English, German, French, Spanish and Italian
 - 🔐 Keycloak OpenID Connect authentication — same credentials as the Toniebox app
@@ -615,7 +615,7 @@ That means: it works — but **edge cases may occur**. PRs, bug reports and impr
 - 🔀 **Mischen** der Kapitelreihenfolge auf Wunsch (`sort_chapters` mit `sort_by: random`) oder automatisch **beim Wechsel** — ein Schalter pro Creative Tonie, der einen Tonie neu mischt, sobald er auf einer Box durch einen anderen ersetzt wird
 - 🔴 **Binary Sensors** für Transcoding, Live-Modus, Haushalt-Lock, aktive Figur und laufenden Schlaftimer
 - 🎛️ **Switches** für LED, Kapitel-Überspringen, Scrubbing, Haushalt-Sperren
-- 🌐 **Select-Entities** für Sprache, LED-Level, Tap-Richtung, Alters-Modus
+- 🌐 **Select-Entities** für Sprache (Box und mehrsprachige Tonies), LED-Level, Tap-Richtung, Alters-Modus
 - ⚙️ **Services** für Automationen: Schlaftimer, sortieren, löschen, umbenennen, Tune aufspielen, Gutschein einlösen u.v.m.
 - 🌍 **Übersetzungen** für Deutsch, Englisch, Französisch, Spanisch und Italienisch
 - 🔐 Keycloak OpenID Connect Authentifizierung — selbe Zugangsdaten wie die Toniebox App

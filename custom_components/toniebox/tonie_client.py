@@ -300,6 +300,21 @@ class TonieCloudClient:
         tones = ((resp.get("data") or {}).get("config") or {}).get("alarmTones")
         return [t for t in tones or [] if isinstance(t, dict) and t.get("key")]
 
+    async def get_content_tonie_languages(self) -> dict[str, tuple[str | None, list[str]]]:
+        """Content Tonie id → (current language, languages it can be switched to)."""
+        resp = await self.graphql_query(
+            "query { households { id contentTonies { id languageUnicode supportedLanguages } } }"
+        )
+        households = (resp.get("data") or {}).get("households")
+        if households is None:
+            raise TonieCloudAPIError("No language data returned")
+        return {
+            tonie["id"]: (tonie.get("languageUnicode"), tonie.get("supportedLanguages") or [])
+            for hh in households
+            for tonie in hh.get("contentTonies") or []
+            if tonie.get("id")
+        }
+
     # ── /me ──────────────────────────────────────────────────────────────────
 
     async def get_me(self) -> dict:
