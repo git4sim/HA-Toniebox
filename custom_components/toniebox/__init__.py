@@ -29,7 +29,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .const import (
     DOMAIN, CONF_USERNAME, CONF_PASSWORD, UPDATE_INTERVAL_MINUTES,
     ICI_TOPIC_BATTERY, ICI_TOPIC_ONLINE, ICI_TOPIC_HEADPHONES, ICI_TOPIC_SETTINGS,
-    ICI_TOPIC_PLAYBACK, ICI_TOPIC_VOLUME, ICI_TOPIC_BEDTIME,
+    ICI_TOPIC_PLAYBACK, ICI_TOPIC_VOLUME, ICI_TOPIC_BEDTIME, ICI_TOPIC_FRESH,
     ICI_CMD_PLAYBACK, ICI_CMD_VOLUME, ICI_VOLUME_MIN_LEVEL, ICI_VOLUME_MAX_LEVEL,
     ICI_CMD_SLEEP_TIMER, ICI_CMD_SLEEP_NOW,
     SORT_BY_RANDOM, STORAGE_VERSION, STORAGE_KEY_SHUFFLE,
@@ -935,6 +935,10 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
                 tb["sleep_timer"] = {}
             updated = True
 
+        elif subtopic == ICI_TOPIC_FRESH:
+            tb["fresh_tonie"] = payload.get("tonie") if isinstance(payload, dict) else None
+            updated = True
+
         elif subtopic == ICI_TOPIC_PLAYBACK:
             # Verified against a live account: {"tonie": "<id>", "paused": bool,
             # "chapter": int, "chapterUntilMs": <epoch ms>, "chapterDuration":
@@ -989,13 +993,21 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
         self, mac: str, action: str,
         chapter: int | None = None, ms: int | None = None,
     ) -> bool:
-        """Play/pause/seek. action = 'start' | 'pause' | 'setPosition'."""
+        """Play/pause/seek. action = 'start' | 'pause' | 'restart' | 'setPosition'."""
         payload: dict = {"action": action}
         if chapter is not None:
             payload["chapter"] = chapter
         if ms is not None:
             payload["ms"] = ms
         return self._ici_publish(mac, ICI_CMD_PLAYBACK, payload)
+
+    def ici_restart_playback(self, tb: dict) -> bool:
+        """Start the placed Tonie from the beginning, loading any newer content."""
+        sent = self.ici_playback_command(tb.get("mac_address") or "", "restart")
+        if sent and tb.get("fresh_tonie"):
+            tb["fresh_tonie"] = None
+            self.async_update_listeners()
+        return sent
 
     def ici_set_volume_level(self, mac: str, level: int) -> bool:
         """Set the playback volume by discrete level (clamped to the box scale)."""
@@ -1680,6 +1692,8 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
                         "volume": prev_tb.get("volume") or {},
                         # Live sleep-timer state from ICI (stl).
                         "sleep_timer": prev_tb.get("sleep_timer") or {},
+                        # Tonie the cloud has newer content for (ICI).
+                        "fresh_tonie": prev_tb.get("fresh_tonie"),
                         "extras": box.get("extras", {}),
                         "playback_info": playback_info,
                         "bedtime_schedules": await self._fetch_bedtime_schedules(

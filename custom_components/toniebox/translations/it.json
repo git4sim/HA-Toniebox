@@ -206,6 +206,9 @@
     }
   },
   "entity": {
+    "button": {
+      "restart_playback": {"name": "Riavvia Tonie"}
+    },
     "sensor": {
       "next_alarm": {
         "name": "Prossima sveglia"
@@ -229,6 +232,7 @@
       "toniebox_image": {"name": "Immagine"}
     },
     "binary_sensor": {
+      "new_content": {"name": "Nuovi contenuti disponibili"},
       "offline_mode": {"name": "Modalità offline"},
       "charging": {"name": "In carica"},
       "headphones_connected": {"name": "Collegato"},

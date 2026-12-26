@@ -74,10 +74,13 @@ ICI_TOPIC_VOLUME = "volume/state"
 # Box reply carrying the sleep-timer (stl) state:
 #   {"stl": {"state": "on"|"off"|"completed", "duration": <s>, "until": <epoch>}}
 ICI_TOPIC_BEDTIME = "app-reply/bedtime-state"
+# {"tonie": "<id>"}: there is newer content for this Tonie. If it is the one
+# playing, the box keeps the old content until playback is restarted.
+ICI_TOPIC_FRESH = "fresh-tonies"
 
 # ── ICI app-control commands (published by us / the official app) ──────────────
 # Commands are published to: external/toniebox/{MAC}/app-control/{ICI_CMD_*}
-ICI_CMD_PLAYBACK = "playback"      # {"action": "start"|"pause"|"setPosition", ...}
+ICI_CMD_PLAYBACK = "playback"      # {"action": "start"|"pause"|"restart"|"setPosition", ...}
 ICI_CMD_VOLUME = "volume"          # {"level": N}
 ICI_CMD_SLEEP_TIMER = "stl"        # {"state": "on"|"off", "duration": <seconds>}
 # Put the box to sleep NOW (it goes offline). The app sends stl(duration=300)

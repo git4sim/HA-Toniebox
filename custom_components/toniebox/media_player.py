@@ -361,7 +361,12 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
     # ── Controls (published to the ICI broker, mirroring the Tonies app) ───────
 
     async def async_media_play(self) -> None:
-        if self._is_tng:
+        if not self._is_tng:
+            return
+        if self._playback_state.get("ended"):
+            # A finished Tonie doesn't react to "start", so begin again.
+            self.coordinator.ici_restart_playback(self._tb)
+        else:
             self.coordinator.ici_playback_command(self._mac, "start")
 
     async def async_media_pause(self) -> None:

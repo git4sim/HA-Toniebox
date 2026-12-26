@@ -171,6 +171,8 @@ Each device appears under **Settings → Devices & Services → Toniebox** with 
 | `number.<toniebox>_lightring_brightness` | Light ring brightness |
 | `button.<toniebox>_refresh` | Reload device |
 | `button.<toniebox>_factory_reset` | Reset settings |
+| `binary_sensor.<toniebox>_new_content_available` | The Tonie on the box has newer content than what is playing (TNG only) |
+| `button.<toniebox>_restart_tonie` | Start the Tonie from the beginning and load new content (TNG only) |
 
 ### Per Creative Tonie
 
@@ -725,6 +727,8 @@ Jedes Gerät erscheint unter **Einstellungen → Geräte & Dienste → Toniebox*
 | `number.<toniebox>_lightring_helligkeit` | Lichtring-Helligkeit |
 | `button.<toniebox>_aktualisieren` | Gerät neu laden |
 | `button.<toniebox>_werkseinstellungen` | Einstellungen zurücksetzen |
+| `binary_sensor.<toniebox>_neue_inhalte_verfugbar` | Der Tonie auf der Box hat neuere Inhalte als gerade abgespielt werden (nur TNG) |
+| `button.<toniebox>_tonie_neu_starten` | Tonie von vorne starten und neue Inhalte laden (nur TNG) |
 
 ### Pro Creative Tonie
 

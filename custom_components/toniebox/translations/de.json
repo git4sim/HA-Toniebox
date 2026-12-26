@@ -212,6 +212,7 @@
       "lock_household": {"name": "Im Haushalt sperren"}
     },
     "button": {
+      "restart_playback": {"name": "Tonie neu starten"},
       "refresh_all": {"name": "Alle aktualisieren"},
       "clear_chapters": {"name": "Alle Kapitel löschen"},
       "sort_by_title": {"name": "Nach Titel sortieren"},
@@ -226,6 +227,7 @@
       "toniebox_image": {"name": "Bild"}
     },
     "binary_sensor": {
+      "new_content": {"name": "Neue Inhalte verfügbar"},
       "offline_mode": {"name": "Offline-Modus"},
       "online": {"name": "Online"},
       "led_active": {"name": "LED aktiv"},

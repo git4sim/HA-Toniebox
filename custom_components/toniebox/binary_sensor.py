@@ -41,6 +41,7 @@ async def async_setup_entry(
                 entities.append(TonieboxChargingSensor(coordinator, hh_id, tb_id))
                 entities.append(HeadphonesConnectedSensor(coordinator, hh_id, tb_id))
                 entities.append(TonieboxSleepTimerActiveSensor(coordinator, hh_id, tb_id))
+                entities.append(TonieboxNewContentSensor(coordinator, hh_id, tb_id))
     # ── Content Tonie binary sensors ─────────────────────────────────────────
     for hh_id, hh in coordinator.data.get("households", {}).items():
         for ct_id in hh.get("contenttonies", {}):
@@ -228,6 +229,23 @@ class TonieboxSleepTimerActiveSensor(_TbBin):
         if timer.get("state") == "on" and isinstance(until, (int, float)):
             sleep_until = datetime.fromtimestamp(until, tz=timezone.utc).isoformat()
         return {"sleep_until": sleep_until, "duration_seconds": timer.get("duration"), "alarm": timer.get("alarm")}
+
+
+class TonieboxNewContentSensor(_TbBin):
+    """Whether the Tonie on the box has newer content than what is playing."""
+
+    _attr_icon = "mdi:update"
+    _attr_translation_key = "new_content"
+
+    def __init__(self, coordinator, hh_id, tb_id):
+        super().__init__(coordinator, hh_id, tb_id)
+        self._attr_unique_id = f"tb_{tb_id}_new_content"
+
+    @property
+    def is_on(self) -> bool:
+        fresh = self._tb.get("fresh_tonie")
+        placed = (self._tb.get("placement") or {}).get("tonie") or {}
+        return bool(fresh) and fresh == placed.get("id")
 
 
 class HeadphonesConnectedSensor(_TbBin):
