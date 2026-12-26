@@ -345,13 +345,17 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
 
     @property
     def volume_level(self) -> float | None:
-        """Current playback volume as 0.0–1.0 (from the box's live hardware %)."""
-        pct = self._volume.get("hardware_percentage")
-        if isinstance(pct, (int, float)):
-            return max(0.0, min(1.0, pct / 100))
+        """Current playback volume as 0.0–1.0.
+
+        Based on the level, the same scale volume_set uses, so the slider stays
+        where it was put. The hardware % is not linear to the level.
+        """
         level = self._volume.get("level")
         if isinstance(level, (int, float)):
             return max(0.0, min(1.0, level / ICI_VOLUME_MAX_LEVEL))
+        pct = self._volume.get("hardware_percentage")
+        if isinstance(pct, (int, float)):
+            return max(0.0, min(1.0, pct / 100))
         return None
 
     # ── Controls (published to the ICI broker, mirroring the Tonies app) ───────
@@ -393,15 +397,15 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
         if not self._is_tng:
             return
         current = self._volume.get("level")
-        base = current if isinstance(current, int) else 0
-        self.coordinator.ici_set_volume_level(self._mac, base + 1)
+        if isinstance(current, int):
+            self.coordinator.ici_set_volume_level(self._mac, current + 1)
 
     async def async_volume_down(self) -> None:
         if not self._is_tng:
             return
         current = self._volume.get("level")
-        base = current if isinstance(current, int) else 1
-        self.coordinator.ici_set_volume_level(self._mac, base - 1)
+        if isinstance(current, int):
+            self.coordinator.ici_set_volume_level(self._mac, current - 1)
 
     async def async_turn_off(self) -> None:
         """Put the Toniebox to sleep (it goes offline)."""

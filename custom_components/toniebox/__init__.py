@@ -30,7 +30,7 @@ from .const import (
     DOMAIN, CONF_USERNAME, CONF_PASSWORD, UPDATE_INTERVAL_MINUTES,
     ICI_TOPIC_BATTERY, ICI_TOPIC_ONLINE, ICI_TOPIC_HEADPHONES, ICI_TOPIC_SETTINGS,
     ICI_TOPIC_PLAYBACK, ICI_TOPIC_VOLUME, ICI_TOPIC_BEDTIME,
-    ICI_CMD_PLAYBACK, ICI_CMD_VOLUME, ICI_VOLUME_MAX_LEVEL,
+    ICI_CMD_PLAYBACK, ICI_CMD_VOLUME, ICI_VOLUME_MIN_LEVEL, ICI_VOLUME_MAX_LEVEL,
     ICI_CMD_SLEEP_TIMER, ICI_CMD_SLEEP_NOW,
     SORT_BY_RANDOM, STORAGE_VERSION, STORAGE_KEY_SHUFFLE,
     is_tng_box,
@@ -980,7 +980,7 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
 
     def ici_set_volume_level(self, mac: str, level: int) -> bool:
         """Set the playback volume by discrete level (clamped to the box scale)."""
-        level = max(0, min(ICI_VOLUME_MAX_LEVEL, int(level)))
+        level = max(ICI_VOLUME_MIN_LEVEL, min(ICI_VOLUME_MAX_LEVEL, int(level)))
         return self._ici_publish(mac, ICI_CMD_VOLUME, {"level": level})
 
     def ici_sleep_now(self, mac: str) -> bool:

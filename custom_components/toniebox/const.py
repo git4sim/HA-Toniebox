@@ -84,6 +84,7 @@ ICI_CMD_SLEEP_TIMER = "stl"        # {"state": "on"|"off", "duration": <seconds>
 # then sleep({}).
 ICI_CMD_SLEEP_NOW = "sleep"        # {}
 
-# Toniebox volume "level" scale used by app-control/volume. Observed mapping
-# (level -> hardware %): 1->5, 6->40, 7->50, 8->60. Extrapolated max for 100%.
-ICI_VOLUME_MAX_LEVEL = 13
+# Toniebox volume "level" scale used by app-control/volume, same range as the
+# slider in the official app. The box can't be muted this way.
+ICI_VOLUME_MIN_LEVEL = 1
+ICI_VOLUME_MAX_LEVEL = 12
