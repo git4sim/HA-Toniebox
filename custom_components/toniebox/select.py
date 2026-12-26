@@ -8,6 +8,7 @@ from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
@@ -105,6 +106,8 @@ async def async_setup_entry(
                 if desc.feature_excluded and desc.feature_excluded in features:
                     continue
                 entities.append(TonieboxSelect(coordinator, hh_id, tb_id, desc))
+            if "sleepTimerAlarm" in features:
+                entities.append(TonieboxAlarmToneSelect(coordinator, hh_id, tb_id))
 
     # ── Content Tonie selects ─────────────────────────────────────────────────
     for hh_id, hh in coordinator.data.get("households", {}).items():
@@ -185,3 +188,64 @@ class TonieboxSelect(CoordinatorEntity, SelectEntity):
             self._hh_id, self._tb_id, {self._desc.api_key: option}
         )
         await self.coordinator.async_request_refresh()
+
+
+# ── Alarm tone (local setting) ────────────────────────────────────────────────
+
+class TonieboxAlarmToneSelect(CoordinatorEntity, SelectEntity, RestoreEntity):
+    """Tone used by the preview button and by sleep timer alarms without a tone."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "alarm_tone"
+    _attr_icon = "mdi:music-note"
+
+    def __init__(self, coordinator, hh_id: str, tb_id: str) -> None:
+        super().__init__(coordinator)
+        self._hh_id = hh_id
+        self._tb_id = tb_id
+        self._attr_unique_id = f"tb_{tb_id}_alarm_tone"
+
+    @property
+    def device_info(self) -> dict:
+        return toniebox_device_info(self.coordinator, self._hh_id, self._tb_id)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last = await self.async_get_last_extra_data()
+        # Restore by key: labels depend on the account language.
+        if last and (key := last.as_dict().get("tone")):
+            self.coordinator.selected_tone[self._tb_id] = key
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        # Unlike the attributes, this is also saved while unavailable.
+        return RestoredExtraData({"tone": self.coordinator.alarm_tone_for(self._tb_id)})
+
+    @property
+    def _labels(self) -> dict[str, str]:
+        """Tone key → unique label."""
+        key = self.coordinator.alarm_tone_for(self._tb_id)
+        tones = {key: key} | self.coordinator.alarm_tones
+        labels = list(tones.values())
+        return {
+            k: label if labels.count(label) == 1 else f"{label} ({k})"
+            for k, label in tones.items()
+        }
+
+    @property
+    def options(self) -> list[str]:
+        return list(self._labels.values())
+
+    @property
+    def current_option(self) -> str:
+        return self._labels[self.coordinator.alarm_tone_for(self._tb_id)]
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        return {"tone": self.coordinator.alarm_tone_for(self._tb_id)}
+
+    async def async_select_option(self, option: str) -> None:
+        for key, label in self._labels.items():
+            if label == option:
+                self.coordinator.selected_tone[self._tb_id] = key
+        self.async_write_ha_state()

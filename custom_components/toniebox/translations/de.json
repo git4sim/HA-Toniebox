@@ -184,6 +184,7 @@
       "max_headphone_volume": {"name": "Max. Kopfhörerlautstärke"}
     },
     "select": {
+      "alarm_tone": {"name": "Weckton"},
       "led_level": {
         "name": "LED-Helligkeit",
         "state": {"on": "An", "off": "Aus", "dimmed": "Gedimmt"}
@@ -212,6 +213,8 @@
       "lock_household": {"name": "Im Haushalt sperren"}
     },
     "button": {
+      "preview_alarm": {"name": "Wecker-Vorschau"},
+      "stop_alarm_preview": {"name": "Wecker-Vorschau stoppen"},
       "restart_playback": {"name": "Tonie neu starten"},
       "refresh_all": {"name": "Alle aktualisieren"},
       "clear_chapters": {"name": "Alle Kapitel löschen"},
@@ -227,6 +230,7 @@
       "toniebox_image": {"name": "Bild"}
     },
     "binary_sensor": {
+      "alarm_sounding": {"name": "Wecker klingelt"},
       "new_content": {"name": "Neue Inhalte verfügbar"},
       "offline_mode": {"name": "Offline-Modus"},
       "online": {"name": "Online"},

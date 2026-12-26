@@ -207,6 +207,8 @@
   },
   "entity": {
     "button": {
+      "preview_alarm": {"name": "Anteprima sveglia"},
+      "stop_alarm_preview": {"name": "Ferma anteprima sveglia"},
       "restart_playback": {"name": "Riavvia Tonie"}
     },
     "sensor": {
@@ -232,6 +234,7 @@
       "toniebox_image": {"name": "Immagine"}
     },
     "binary_sensor": {
+      "alarm_sounding": {"name": "Sveglia in corso"},
       "new_content": {"name": "Nuovi contenuti disponibili"},
       "offline_mode": {"name": "Modalità offline"},
       "charging": {"name": "In carica"},
@@ -259,6 +262,7 @@
       }
     },
     "select": {
+      "alarm_tone": {"name": "Suono della sveglia"},
       "led_level": {
         "name": "Luminosità LED",
         "state": {

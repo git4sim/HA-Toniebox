@@ -77,6 +77,8 @@ ICI_TOPIC_BEDTIME = "app-reply/bedtime-state"
 # {"tonie": "<id>"}: there is newer content for this Tonie. If it is the one
 # playing, the box keeps the old content until playback is restarted.
 ICI_TOPIC_FRESH = "fresh-tonies"
+# {"tone": "<key>"|null}: set while an alarm (or its preview) is sounding.
+ICI_TOPIC_ALARM = "app-reply/alarm"
 
 # ── ICI app-control commands (published by us / the official app) ──────────────
 # Commands are published to: external/toniebox/{MAC}/app-control/{ICI_CMD_*}
@@ -86,6 +88,13 @@ ICI_CMD_SLEEP_TIMER = "stl"        # {"state": "on"|"off", "duration": <seconds>
 # Put the box to sleep NOW (it goes offline). The app sends stl(duration=300)
 # then sleep({}).
 ICI_CMD_SLEEP_NOW = "sleep"        # {}
+# {"tone": "<key>", "volume": N, "morningLight": bool}; {"tone": null} stops it
+ICI_CMD_ALARM_PREVIEW = "alarm-preview"
+
+# Alarm tone the official app preselects
+DEFAULT_ALARM_TONE = "alarmLoop1.opus"
+# The app previews at the alarm volume; the preview button has none, so play it safe.
+ALARM_PREVIEW_VOLUME = 50
 
 # Toniebox volume "level" scale used by app-control/volume, same range as the
 # slider in the official app. The box can't be muted this way.

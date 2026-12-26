@@ -207,6 +207,8 @@
   },
   "entity": {
     "button": {
+      "preview_alarm": {"name": "Aperçu du réveil"},
+      "stop_alarm_preview": {"name": "Arrêter l'aperçu du réveil"},
       "restart_playback": {"name": "Redémarrer le Tonie"}
     },
     "sensor": {
@@ -232,6 +234,7 @@
       "toniebox_image": {"name": "Image"}
     },
     "binary_sensor": {
+      "alarm_sounding": {"name": "Réveil en cours"},
       "new_content": {"name": "Nouveau contenu disponible"},
       "offline_mode": {"name": "Mode hors ligne"},
       "charging": {"name": "En charge"},
@@ -259,6 +262,7 @@
       }
     },
     "select": {
+      "alarm_tone": {"name": "Sonnerie du réveil"},
       "led_level": {
         "name": "Luminosité LED",
         "state": {

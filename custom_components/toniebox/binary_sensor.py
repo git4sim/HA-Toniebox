@@ -42,6 +42,8 @@ async def async_setup_entry(
                 entities.append(HeadphonesConnectedSensor(coordinator, hh_id, tb_id))
                 entities.append(TonieboxSleepTimerActiveSensor(coordinator, hh_id, tb_id))
                 entities.append(TonieboxNewContentSensor(coordinator, hh_id, tb_id))
+                if "sleepTimerAlarm" in tb.get("features", []):
+                    entities.append(TonieboxAlarmSensor(coordinator, hh_id, tb_id))
     # ── Content Tonie binary sensors ─────────────────────────────────────────
     for hh_id, hh in coordinator.data.get("households", {}).items():
         for ct_id in hh.get("contenttonies", {}):
@@ -246,6 +248,21 @@ class TonieboxNewContentSensor(_TbBin):
         fresh = self._tb.get("fresh_tonie")
         placed = (self._tb.get("placement") or {}).get("tonie") or {}
         return bool(fresh) and fresh == placed.get("id")
+
+
+class TonieboxAlarmSensor(_TbBin):
+    """Whether an alarm or alarm preview is sounding on the box right now."""
+
+    _attr_icon = "mdi:alarm-bell"
+    _attr_translation_key = "alarm_sounding"
+
+    def __init__(self, coordinator, hh_id, tb_id):
+        super().__init__(coordinator, hh_id, tb_id)
+        self._attr_unique_id = f"tb_{tb_id}_alarm_sounding"
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._tb.get("alarm_tone"))
 
 
 class HeadphonesConnectedSensor(_TbBin):

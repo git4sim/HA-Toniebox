@@ -18,6 +18,7 @@ import paho.mqtt.client as mqtt
 from .const import (
     ICI_HOST,
     ICI_PORT,
+    ICI_TOPIC_ALARM,
     ICI_TOPIC_BATTERY,
     ICI_TOPIC_BEDTIME,
     ICI_TOPIC_FRESH,
@@ -41,6 +42,7 @@ _SUBSCRIBE_TOPICS = [
     ICI_TOPIC_VOLUME,
     ICI_TOPIC_BEDTIME,
     ICI_TOPIC_FRESH,
+    ICI_TOPIC_ALARM,
 ]
 
 

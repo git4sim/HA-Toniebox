@@ -184,6 +184,7 @@
       "max_headphone_volume": {"name": "Max. Headphone Volume"}
     },
     "select": {
+      "alarm_tone": {"name": "Alarm Tone"},
       "led_level": {
         "name": "LED Brightness",
         "state": {"on": "On", "off": "Off", "dimmed": "Dimmed"}
@@ -212,6 +213,8 @@
       "lock_household": {"name": "Lock to Household"}
     },
     "button": {
+      "preview_alarm": {"name": "Preview Alarm"},
+      "stop_alarm_preview": {"name": "Stop Alarm Preview"},
       "restart_playback": {"name": "Restart Tonie"},
       "refresh_all": {"name": "Refresh All"},
       "clear_chapters": {"name": "Clear All Chapters"},
@@ -227,6 +230,7 @@
       "toniebox_image": {"name": "Image"}
     },
     "binary_sensor": {
+      "alarm_sounding": {"name": "Alarm Sounding"},
       "new_content": {"name": "New Content Available"},
       "offline_mode": {"name": "Offline Mode"},
       "online": {"name": "Online"},

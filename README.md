@@ -173,6 +173,10 @@ Each device appears under **Settings → Devices & Services → Toniebox** with 
 | `button.<toniebox>_factory_reset` | Reset settings |
 | `binary_sensor.<toniebox>_new_content_available` | The Tonie on the box has newer content than what is playing (TNG only) |
 | `button.<toniebox>_restart_tonie` | Start the Tonie from the beginning and load new content (TNG only) |
+| `select.<toniebox>_alarm_tone` | Tone for the preview and for sleep timer alarms that don't name one; the `tone` attribute is the key to use in actions. Local only (TNG only) |
+| `button.<toniebox>_preview_alarm` | Play the picked alarm tone on the box at 50 % volume (TNG only) |
+| `button.<toniebox>_stop_alarm_preview` | Stop the preview (TNG only) |
+| `binary_sensor.<toniebox>_alarm_sounding` | An alarm or preview is sounding right now (TNG only) |
 
 ### Per Creative Tonie
 
@@ -729,6 +733,10 @@ Jedes Gerät erscheint unter **Einstellungen → Geräte & Dienste → Toniebox*
 | `button.<toniebox>_werkseinstellungen` | Einstellungen zurücksetzen |
 | `binary_sensor.<toniebox>_neue_inhalte_verfugbar` | Der Tonie auf der Box hat neuere Inhalte als gerade abgespielt werden (nur TNG) |
 | `button.<toniebox>_tonie_neu_starten` | Tonie von vorne starten und neue Inhalte laden (nur TNG) |
+| `select.<toniebox>_weckton` | Ton für die Vorschau und für Schlaftimer-Wecker ohne eigenen Ton; das Attribut `tone` ist der Schlüssel für Actions. Nur lokal (nur TNG) |
+| `button.<toniebox>_wecker_vorschau` | Gewählten Weckton mit 50 % Lautstärke auf der Box abspielen (nur TNG) |
+| `button.<toniebox>_wecker_vorschau_stoppen` | Vorschau beenden (nur TNG) |
+| `binary_sensor.<toniebox>_wecker_klingelt` | Ein Wecker oder die Vorschau klingelt gerade (nur TNG) |
 
 ### Pro Creative Tonie
 

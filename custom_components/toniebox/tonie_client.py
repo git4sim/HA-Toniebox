@@ -294,6 +294,12 @@ class TonieCloudClient:
                 resp.raise_for_status()
             return await resp.json()
 
+    async def get_alarm_tones(self) -> list[dict]:
+        """Alarm tones a Toniebox 2 can play, as [{"key": ..., "label": ...}]."""
+        resp = await self.graphql_query("query { config { alarmTones { key label } } }")
+        tones = ((resp.get("data") or {}).get("config") or {}).get("alarmTones")
+        return [t for t in tones or [] if isinstance(t, dict) and t.get("key")]
+
     # ── /me ──────────────────────────────────────────────────────────────────
 
     async def get_me(self) -> dict:

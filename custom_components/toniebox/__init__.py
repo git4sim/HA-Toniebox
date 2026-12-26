@@ -29,9 +29,10 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .const import (
     DOMAIN, CONF_USERNAME, CONF_PASSWORD, UPDATE_INTERVAL_MINUTES,
     ICI_TOPIC_BATTERY, ICI_TOPIC_ONLINE, ICI_TOPIC_HEADPHONES, ICI_TOPIC_SETTINGS,
-    ICI_TOPIC_PLAYBACK, ICI_TOPIC_VOLUME, ICI_TOPIC_BEDTIME, ICI_TOPIC_FRESH,
+    ICI_TOPIC_PLAYBACK, ICI_TOPIC_VOLUME, ICI_TOPIC_BEDTIME, ICI_TOPIC_FRESH, ICI_TOPIC_ALARM,
     ICI_CMD_PLAYBACK, ICI_CMD_VOLUME, ICI_VOLUME_MIN_LEVEL, ICI_VOLUME_MAX_LEVEL,
-    ICI_CMD_SLEEP_TIMER, ICI_CMD_SLEEP_NOW,
+    ICI_CMD_SLEEP_TIMER, ICI_CMD_SLEEP_NOW, ICI_CMD_ALARM_PREVIEW,
+    ALARM_PREVIEW_VOLUME, DEFAULT_ALARM_TONE,
     SORT_BY_RANDOM, STORAGE_VERSION, STORAGE_KEY_SHUFFLE,
     is_tng_box,
 )
@@ -432,7 +433,7 @@ def _register_services(hass: HomeAssistant) -> None:
                 minutes * 60,
                 {
                     "morningLight": bool(alarm.get("morning_light", True)),
-                    "tone": alarm.get("tone", "alarmLoop1.opus"),
+                    "tone": alarm.get("tone") or coordinator.alarm_tone_for(tb_id),
                     "volume": int(alarm.get("volume", 100)),
                 } if alarm else None,
                 # The official app always arms these alarms as one-time alarms.
@@ -446,7 +447,7 @@ def _register_services(hass: HomeAssistant) -> None:
             vol.Required("minutes"): vol.All(vol.Coerce(int), vol.Range(min=0, max=1092)),
             vol.Optional("one_time_alarm"): cv.boolean,
             vol.Optional("alarm"): vol.Schema({
-                vol.Optional("tone", default="alarmLoop1.opus"): str,
+                vol.Optional("tone"): cv.string,
                 vol.Optional("volume", default=100): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
                 vol.Optional("morning_light", default=True): bool,
             }),
@@ -584,6 +585,10 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
         # (not on every ICI push, which also notifies coordinator listeners).
         self._poll_seq = 0
         self._cleanup_seq = -1
+        # Alarm tones offered by the cloud (key → label) and the tone picked per
+        # box (tb_id → key). The pick is local, the cloud has no such setting.
+        self.alarm_tones: dict[str, str] = {}
+        self.selected_tone: dict[str, str] = {}
         # Tonie Cloud clock minus our clock in ms, 0 while it is negligible.
         self._clock_skew_ms = 0.0
         super().__init__(
@@ -935,6 +940,10 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
                 tb["sleep_timer"] = {}
             updated = True
 
+        elif subtopic == ICI_TOPIC_ALARM:
+            tb["alarm_tone"] = payload.get("tone") if isinstance(payload, dict) else None
+            updated = True
+
         elif subtopic == ICI_TOPIC_FRESH:
             tb["fresh_tonie"] = payload.get("tonie") if isinstance(payload, dict) else None
             updated = True
@@ -1044,9 +1053,25 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
             payload["oneTimeAlarm"] = True
         if alarm:
             # the app sends this first; without it the box jumps to full volume
-            self._ici_publish(mac, "alarm-preview", {"tone": None})
+            self._ici_publish(mac, ICI_CMD_ALARM_PREVIEW, {"tone": None})
             payload["alarm"] = alarm
         return self._ici_publish(mac, ICI_CMD_SLEEP_TIMER, payload)
+
+    def alarm_tone_for(self, tb_id: str) -> str:
+        """Key of the alarm tone picked for a box."""
+        return self.selected_tone.get(tb_id, DEFAULT_ALARM_TONE)
+
+    def ici_preview_alarm(self, tb_id: str, mac: str) -> bool:
+        """Play the picked alarm tone on the box."""
+        return self._ici_publish(mac, ICI_CMD_ALARM_PREVIEW, {
+            "tone": self.alarm_tone_for(tb_id),
+            "morningLight": False,
+            "volume": ALARM_PREVIEW_VOLUME,
+        })
+
+    def ici_stop_alarm_preview(self, mac: str) -> bool:
+        """Stop a running alarm preview."""
+        return self._ici_publish(mac, ICI_CMD_ALARM_PREVIEW, {"tone": None})
 
     def ici_cancel_sleep_timer(self, mac: str) -> bool:
         """Cancel a running sleep timer."""
@@ -1694,6 +1719,8 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
                         "sleep_timer": prev_tb.get("sleep_timer") or {},
                         # Tonie the cloud has newer content for (ICI).
                         "fresh_tonie": prev_tb.get("fresh_tonie"),
+                        # Alarm tone sounding right now (ICI).
+                        "alarm_tone": prev_tb.get("alarm_tone"),
                         "extras": box.get("extras", {}),
                         "playback_info": playback_info,
                         "bedtime_schedules": await self._fetch_bedtime_schedules(
@@ -1717,5 +1744,19 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
                 _LOGGER.debug("Could not fetch memberships for %s: %s", hh_id, e)
 
             result["households"][hh_id] = hh_data
+
+        # The tone list hardly ever changes, so it is only fetched until it's there.
+        if not self.alarm_tones and any(
+            "sleepTimerAlarm" in (tb.get("features") or [])
+            for hh in result["households"].values()
+            for tb in hh["tonieboxes"].values()
+        ):
+            try:
+                self.alarm_tones = {
+                    t["key"]: t.get("label") or t["key"]
+                    for t in await self.client.get_alarm_tones()
+                }
+            except Exception as e:
+                _LOGGER.debug("Could not fetch alarm tones: %s", e)
 
         return result

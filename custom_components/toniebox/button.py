@@ -52,6 +52,9 @@ async def async_setup_entry(
             entities.append(TonieboxResetButton(coordinator, hh_id, tb_id))
             if is_tng_box(tb):
                 entities.append(TonieboxRestartButton(coordinator, hh_id, tb_id))
+                if "sleepTimerAlarm" in tb.get("features", []):
+                    entities.append(TonieboxPreviewAlarmButton(coordinator, hh_id, tb_id))
+                    entities.append(TonieboxStopPreviewButton(coordinator, hh_id, tb_id))
 
     # ── Content Tonie buttons ─────────────────────────────────────────────────
     for hh_id, hh in coordinator.data.get("households", {}).items():
@@ -215,3 +218,21 @@ class TonieboxRestartButton(_LiveButton):
 
     def _send(self) -> bool:
         return self.coordinator.ici_restart_playback(self._tb)
+
+
+class TonieboxPreviewAlarmButton(_LiveButton):
+    """Play the picked alarm tone on the box."""
+    _attr_translation_key = "preview_alarm"
+    _attr_icon = "mdi:alarm-note"
+
+    def _send(self) -> bool:
+        return self.coordinator.ici_preview_alarm(self._tb_id, self._tb.get("mac_address") or "")
+
+
+class TonieboxStopPreviewButton(_LiveButton):
+    """Stop a running alarm preview."""
+    _attr_translation_key = "stop_alarm_preview"
+    _attr_icon = "mdi:alarm-note-off"
+
+    def _send(self) -> bool:
+        return self.coordinator.ici_stop_alarm_preview(self._tb.get("mac_address") or "")
