@@ -46,6 +46,10 @@ class TonieCloudAPIError(Exception):
     """Raised on API errors."""
 
 
+class TonieCloudConnectionError(TonieCloudAPIError):
+    """Raised when the login server cannot be reached or is failing."""
+
+
 # Everything an ID or code may contain. Anything else ("/", "..", "?", "#", "%")
 # could turn a request into one for a different API endpoint.
 _PATH_ID = re.compile(r"[A-Za-z0-9_~:=+-][A-Za-z0-9._~:=+-]*")
@@ -139,11 +143,12 @@ class TonieCloudClient:
                 data=data,
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
             ) as resp:
-                if resp.status == 401:
-                    raise TonieCloudAuthError("Invalid credentials.")
+                # Keycloak answers bad credentials with 401, or with 400 when the
+                # account is disabled or not fully set up.
+                if resp.status in (400, 401):
+                    raise TonieCloudAuthError(f"Login rejected ({resp.status})")
                 if resp.status != 200:
-                    body = await resp.text()
-                    raise TonieCloudAuthError(f"Auth failed ({resp.status}): {body}")
+                    raise TonieCloudConnectionError(f"Login failed ({resp.status})")
                 token_data = await resp.json()
                 self._access_token = token_data["access_token"]
                 self._refresh_token = token_data.get("refresh_token")
@@ -151,8 +156,8 @@ class TonieCloudClient:
                 self._token_expires_at = time.monotonic() + expires_in
                 _LOGGER.debug("Authenticated, token valid for %ss", expires_in)
                 self._notify_token_listeners()
-        except aiohttp.ClientError as err:
-            raise TonieCloudAuthError(f"Network error: {err}") from err
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise TonieCloudConnectionError(f"Network error: {err}") from err
 
     async def async_refresh_token(self) -> None:
         """Force a token refresh now (e.g. after an ICI MQTT auth failure)."""
@@ -182,10 +187,14 @@ class TonieCloudClient:
                 expires_in = token_data.get("expires_in", 300)
                 self._token_expires_at = time.monotonic() + expires_in
                 self._notify_token_listeners()
-        except aiohttp.ClientError:
+        except (aiohttp.ClientError, TimeoutError):
             await self.authenticate()
 
     # ── HTTP helpers ──────────────────────────────────────────────────────────
+
+    async def ensure_auth(self) -> None:
+        """Make sure there is a valid access token, logging in if needed."""
+        await self._ensure_auth()
 
     async def _ensure_auth(self) -> None:
         if self._is_token_expired():

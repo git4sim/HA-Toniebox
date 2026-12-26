@@ -40,6 +40,7 @@ from .tonie_client import (
     TonieCloudAPIError,
     TonieCloudAuthError,
     TonieCloudClient,
+    TonieCloudConnectionError,
     path_id,
 )
 
@@ -70,13 +71,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await client.authenticate()
     except TonieCloudAuthError as err:
         raise ConfigEntryAuthFailed(f"Authentication failed: {err}") from err
+    except TonieCloudConnectionError as err:
+        raise ConfigEntryNotReady(f"Tonie Cloud not reachable: {err}") from err
 
     coordinator = TonieboxDataUpdateCoordinator(hass, client, entry)
 
-    try:
-        await coordinator.async_config_entry_first_refresh()
-    except Exception as err:
-        raise ConfigEntryNotReady(f"Could not fetch data: {err}") from err
+    # Raises ConfigEntryAuthFailed or ConfigEntryNotReady by itself.
+    await coordinator.async_config_entry_first_refresh()
 
     # Load persisted "shuffle on swap" switch states before platforms are set up.
     await coordinator.async_load_shuffle()
@@ -1016,6 +1017,9 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
 
     async def _async_update_data(self) -> dict:
         try:
+            # _fetch_all tolerates failures of single endpoints, so check the
+            # login first to tell bad credentials and outages apart.
+            await self.client.ensure_auth()
             result = await self._fetch_all()
         except TonieCloudAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
@@ -1160,11 +1164,9 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.debug("Could not fetch invitations: %s", e)
 
         # Households + all nested data
-        try:
-            households = await self.client.get_households()
-        except Exception as e:
-            _LOGGER.error("Could not fetch households: %s", e)
-            return result
+        # Everything hangs off the households. If they can't be fetched the whole
+        # poll fails, which keeps the last known data instead of emptying it.
+        households = await self.client.get_households()
         result["households_ok"] = isinstance(households, list) and bool(households)
 
         for hh in households:
