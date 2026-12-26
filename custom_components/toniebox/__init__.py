@@ -584,6 +584,8 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
         # (not on every ICI push, which also notifies coordinator listeners).
         self._poll_seq = 0
         self._cleanup_seq = -1
+        # Tonie Cloud clock minus our clock in ms, 0 while it is negligible.
+        self._clock_skew_ms = 0.0
         super().__init__(
             hass, _LOGGER,
             name=DOMAIN,
@@ -780,8 +782,19 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
         except Exception:
             _LOGGER.debug("Proactive token refresh after ICI auth failure failed", exc_info=True)
 
+    def _note_server_clock(self, now_ms) -> None:
+        """Remember how far our clock is off, from a just received cloud timestamp.
+
+        Same limits as the official app: small differences are mostly network
+        delay, so they are ignored.
+        """
+        if not isinstance(now_ms, (int, float)):
+            return
+        skew = now_ms - datetime.now(timezone.utc).timestamp() * 1000
+        self._clock_skew_ms = skew if skew > 1000 or skew < -5000 else 0.0
+
     @staticmethod
-    def _parse_playback_state(payload: dict) -> dict:
+    def _parse_playback_state(payload: dict, clock_skew_ms: float = 0.0) -> dict:
         """Derive a media-player-friendly live playback state from an ICI
         playback/state payload.
 
@@ -803,7 +816,7 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
                 position = max(0.0, min(float(duration), position))
         elif isinstance(duration, (int, float)) and isinstance(until_ms, (int, float)):
             # Playing: derive elapsed from the chapter's absolute end timestamp.
-            remaining = until_ms / 1000 - now.timestamp()
+            remaining = (until_ms - clock_skew_ms) / 1000 - now.timestamp()
             position = max(0.0, min(float(duration), float(duration) - remaining))
         return {
             "paused": payload.get("paused"),
@@ -942,7 +955,9 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
                 if tonie:
                     tonie = self._enrich_placed_tonie(tonie, tb, data.get("households", {}).get(hh_id, {}))
                 tb["placement"] = {"tonie": tonie} if tonie else {}
-                tb["playback_state"] = self._parse_playback_state(payload)
+                tb["playback_state"] = self._parse_playback_state(
+                    payload, self._clock_skew_ms
+                )
                 # Real-time swap detection: shuffle a displaced Creative Tonie.
                 try:
                     self._note_placement(
@@ -1514,6 +1529,7 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
                             playback_info = await self.client.get_playback_info(
                                 b_id, placed_tonie["id"]
                             )
+                            self._note_server_clock(playback_info.pop("nowMs", None))
                         except Exception as e:
                             _LOGGER.debug(
                                 "Playback info not available for box %s: %s", b_id, e
