@@ -901,8 +901,8 @@ class TonieCloudClient:
         return await self._patch(f"/toniebox-setup/{path_id(setup_id)}", payload)
 
     async def patch_toniebox_setup_frontend_status(self, toniebox_id: str, payload: dict) -> dict:
-        """PATCH /toniebox-setup/{toniebox_id}/frontendstatus."""
-        return await self._patch(f"/toniebox-setup/{path_id(toniebox_id)}/frontendstatus", payload)
+        """PATCH /toniebox-setup/{toniebox_id}/frontend-status."""
+        return await self._patch(f"/toniebox-setup/{path_id(toniebox_id)}/frontend-status", payload)
 
 
     async def create_toniebox_setup(self, setup_id: str, payload: dict) -> dict:
@@ -932,13 +932,13 @@ class TonieCloudClient:
     # ── /contenttonieitems ────────────────────────────────────────────────────
 
     async def get_compatible_tunes_for_content_tonie(self, sales_id: str) -> list:
-        """GET /contenttonieitems/{sales_id}/compatibletunes-item-sales-ids."""
-        data = await self._get(f"/contenttonieitems/{path_id(sales_id)}/compatibletunes-item-sales-ids")
+        """GET /contenttonieitems/{sales_id}/compatible-tunes-item-sales-ids."""
+        data = await self._get(f"/contenttonieitems/{path_id(sales_id)}/compatible-tunes-item-sales-ids")
         return data if isinstance(data, list) else data.get("results", [])
 
     # ── /tunesitems ───────────────────────────────────────────────────────────
 
     async def get_compatible_content_tonies_for_tune(self, sales_id: str) -> list:
-        """GET /tunesitems/{sales_id}/compatible-contenttonie-item-sales-ids."""
-        data = await self._get(f"/tunesitems/{path_id(sales_id)}/compatible-contenttonie-item-sales-ids")
+        """GET /tunesitems/{sales_id}/compatible-content-tonie-item-sales-ids."""
+        data = await self._get(f"/tunesitems/{path_id(sales_id)}/compatible-content-tonie-item-sales-ids")
         return data if isinstance(data, list) else data.get("results", [])
