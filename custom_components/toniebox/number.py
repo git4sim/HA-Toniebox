@@ -79,7 +79,30 @@ _TB_NUMBERS: list[_TbNumberDesc] = [
         api_key="bedtimeMaxHeadphoneVolume",
         feature_required="tngSettings",
     ),
-    # ── Classic / all boxes (volume enum: 25/50/75/100) ───────────────────────
+    # ── Toniebox 2 / TNG (granular 1-100% max volume) ─────────────────────────
+    _TbNumberDesc(
+        key="max_volume",
+        name="Max. Box Volume",
+        icon="mdi:volume-high",
+        native_min_value=1, native_max_value=100, native_step=1,
+        native_unit_of_measurement="%",
+        mode=NumberMode.SLIDER,
+        data_key="max_volume",
+        api_key="maxVolume",
+        feature_required="tngSettings",
+    ),
+    _TbNumberDesc(
+        key="max_headphone_volume",
+        name="Max. Headphone Volume",
+        icon="mdi:headphones",
+        native_min_value=1, native_max_value=100, native_step=1,
+        native_unit_of_measurement="%",
+        mode=NumberMode.SLIDER,
+        data_key="max_headphone_volume",
+        api_key="maxHeadphoneVolume",
+        feature_required="tngSettings",
+    ),
+    # ── Classic boxes (volume enum: 25/50/75/100) ─────────────────────────────
     _TbNumberDesc(
         key="max_volume",
         name="Max. Box Volume",
@@ -89,6 +112,7 @@ _TB_NUMBERS: list[_TbNumberDesc] = [
         mode=NumberMode.SLIDER,
         data_key="max_volume",
         api_key="maxVolume",
+        feature_excluded="tngSettings",
     ),
     _TbNumberDesc(
         key="max_headphone_volume",
@@ -99,6 +123,7 @@ _TB_NUMBERS: list[_TbNumberDesc] = [
         mode=NumberMode.SLIDER,
         data_key="max_headphone_volume",
         api_key="maxHeadphoneVolume",
+        feature_excluded="tngSettings",
     ),
 ]
 
