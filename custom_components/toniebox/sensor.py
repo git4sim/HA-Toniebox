@@ -933,7 +933,7 @@ class TonieboxCurrentTonieSensor(_TbBase):
             ),
             "chapters": [
                 {"title": c.get("title"), "seconds": c.get("seconds")}
-                for c in pi.get("chapters", [])
+                for c in pi.get("chapters") or []
             ],
         }
 

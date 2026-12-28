@@ -834,6 +834,7 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
             "blocked": payload.get("blocked"),
             "downloading": payload.get("downloading"),
             "chapter": payload.get("chapter"),
+            "content_version": payload.get("contentVersion"),
             "chapter_duration": duration,
             "position": position,
             "updated_at": now,
@@ -1608,7 +1609,10 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
                     if placed_tonie and placed_tonie.get("id"):
                         try:
                             playback_info = await self.client.get_playback_info(
-                                b_id, placed_tonie["id"]
+                                b_id,
+                                placed_tonie["id"],
+                                # 0 while the box hasn't reported it yet.
+                                (prev_tb.get("playback_state") or {}).get("content_version") or 0,
                             )
                             self._note_server_clock(playback_info.pop("nowMs", None))
                         except Exception as e:

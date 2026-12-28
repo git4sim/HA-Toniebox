@@ -599,9 +599,18 @@ class TonieCloudClient:
 
     # ── /playback-info ────────────────────────────────────────────────────────
 
-    async def get_playback_info(self, toniebox_id: str, tonie_id: str) -> dict:
-        """GET /playback-info/{toniebox_id}/{tonie_id} — current playback state."""
-        return await self._get(f"/playback-info/{path_id(toniebox_id)}/{path_id(tonie_id)}")
+    async def get_playback_info(
+        self, toniebox_id: str, tonie_id: str, content_version: int = 0
+    ) -> dict:
+        """GET /playback-info/{toniebox_id}/{tonie_id} — chapters and artwork.
+
+        contentVersion is the version the box reports for the Tonie. The API
+        answers 400 without it.
+        """
+        return await self._get(
+            f"/playback-info/{path_id(toniebox_id)}/{path_id(tonie_id)}"
+            f"?contentVersion={int(content_version)}"
+        )
 
     # ── /households/{id}/creativetonies ───────────────────────────────────────
 
