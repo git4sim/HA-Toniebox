@@ -995,6 +995,11 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
                     )
                 except Exception:
                     _LOGGER.warning("Shuffle-on-swap push processing failed", exc_info=True)
+            # Chapters and artwork belong to the previous Tonie, so don't show
+            # them until the refresh below is done.
+            old_id = ((before.get("placement") or {}).get("tonie") or {}).get("id")
+            if old_id != (tb["placement"].get("tonie") or {}).get("id"):
+                tb["playback_info"] = {}
             updated = True
             # MQTT gives us the identity of the placed Tonie immediately, but not
             # chapters/cover art — request a full coordinator refresh so REST/
@@ -1004,7 +1009,10 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
         if updated:
             tb["last_seen"] = datetime.now(timezone.utc)
             self._live_changes.setdefault(tb_id, set()).update(
-                key for key, value in tb.items() if value is not before.get(key)
+                key for key, value in tb.items()
+                # A running poll may already have this for the new Tonie, see
+                # _keep_live_changes.
+                if key != "playback_info" and value is not before.get(key)
             )
             # Not async_set_updated_data(): that cancels a waiting refresh and
             # restarts the poll interval with every message.
