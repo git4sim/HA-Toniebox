@@ -435,6 +435,9 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
         0-based index while the label shows a human-friendly 1-based number.
         """
         current = self._playback_state.get("chapter")   # 0-based box index
+        # Chapters without a picture of their own get the content's cover, like
+        # in the app, or else the figure.
+        cover = (self._tb.get("playback_info") or {}).get("coverUrl") or self.media_image_url
         children = []
         for idx, ch in enumerate(self._chapters()):     # idx = 0-based box index
             title = ch.get("title") or ch.get("tuneTitle") or _translate(self.hass, "chapter_number", number=idx + 1)
@@ -448,6 +451,7 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
                     media_content_id=f"chapter:{idx}",
                     can_play=True,
                     can_expand=False,
+                    thumbnail=ch.get("coverUrl") or cover,
                 )
             )
         tonie = self._placed_tonie()
@@ -460,6 +464,7 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
             can_expand=True,
             children=children,
             children_media_class=MediaClass.TRACK,
+            thumbnail=cover,
         )
 
     async def async_play_media(
