@@ -54,8 +54,8 @@
 - 🔘 **Buttons** to sort (title / filename / date), shuffle, clear and refresh
 - 🔀 **Shuffle** the chapter order on demand (`sort_chapters` with `sort_by: random`) or automatically **on swap** — a per-Creative-Tonie switch that reshuffles a Tonie once a different one replaces it on a box
 - 🔴 **Binary Sensors** for transcoding, live mode, household lock, active figure and running sleep timer
-- 🎛️ **Switches** for LED, chapter skipping, scrubbing, offline mode, household lock
-- 🌐 **Select entities** for language, LED level, tap direction, age mode
+- 🎛️ **Switches** for LED, chapter skipping, scrubbing, household lock
+- 🌐 **Select entities** for language (box and multi-language Tonies), LED level, tap direction, age mode
 - ⚙️ **Services** for automations: sleeptimer, sort, clear, rename, apply tune, redeem voucher and more
 - 🌍 **Translations** for English, German, French, Spanish and Italian
 - 🔐 Keycloak OpenID Connect authentication — same credentials as the Toniebox app
@@ -86,6 +86,20 @@ Copy the `custom_components/toniebox/` folder from the [latest release](https://
 ```
 
 Restart Home Assistant.
+
+### Updating to 5.0.0
+
+> [!IMPORTANT]
+> Version 5.0.0 was tested against a simulated Tonie Cloud, but as a whole not yet on a real box. Please report problems as an [issue](https://github.com/git4sim/HA-Toniebox/issues), especially with seeking, the alarm preview and the restart button. To go back, install version 4.1.0.
+
+Check these changes before updating:
+
+- **`upload_audio`** only reads folders Home Assistant may access. Add other folders, such as `/config/tonie_audio`, to `allowlist_external_dirs`.
+- **Administrators only:** `clear_chapters`, `remove_chapter`, `redeem_content_token`, `redeem_voucher`, `dismiss_all_notifications`, `accept_invitation` and `decline_invitation`. Automations keep working, scripts started by a non-admin fail.
+- **Offline mode** is a binary sensor instead of a switch. Update dashboards and automations that use the switch.
+- **Current figure** (name and ID) exists for the Toniebox 2 only. On older boxes these sensors were always unknown and are removed.
+- **Sleep timer alarms** ring once by default. Set `one_time_alarm: false` for the old behaviour.
+- **`mac_address`** is no longer an attribute. It is still shown on the device page.
 
 ---
 
@@ -122,7 +136,7 @@ Each device appears under **Settings → Devices & Services → Toniebox** with 
 
 | Entity | Description |
 |---|---|
-| `sensor.<household>_account` | Logged-in account (email) |
+| `sensor.<household>_account` | Logged-in account (email), disabled by default |
 | `sensor.<household>_creative_tonies` | Number of Creative Tonies |
 | `sensor.<household>_tonieboxes` | Number of Tonieboxes |
 | `sensor.<household>_children` | Number of child profiles |
@@ -135,13 +149,13 @@ Each device appears under **Settings → Devices & Services → Toniebox** with 
 
 | Entity | Description |
 |---|---|
-| `media_player.<toniebox>` | Current chapter, cover, progress and play/pause; on TNG also play/pause, next/previous, chapter browsing, volume and sleep (turn off) |
-| `sensor.<toniebox>_current_tonie` | Currently placed figure (name) |
-| `sensor.<toniebox>_current_tonie_id` | Currently placed figure (raw Tonie ID — useful as an automation trigger) |
+| `media_player.<toniebox>` | Current chapter, cover, progress and play/pause; on TNG also play/pause, next/previous, seeking within the chapter, chapter browsing, volume and sleep (turn off) |
+| `sensor.<toniebox>_current_tonie` | Currently placed figure (name, TNG only) |
+| `sensor.<toniebox>_current_tonie_id` | Currently placed figure (raw Tonie ID — useful as an automation trigger, TNG only) |
 | `sensor.<toniebox>_settings_applied` | Whether the latest settings have been transmitted |
 | `switch.<toniebox>_skip_chapters` | Chapter skipping via tap on/off |
 | `switch.<toniebox>_scrubbing` | Scrubbing by tilting on/off |
-| `switch.<toniebox>_offline_mode` | Offline mode |
+| `binary_sensor.<toniebox>_offline_mode` | Whether offline mode is on (can only be changed on the box) |
 | `switch.<toniebox>_tilt_and_tap` | Accelerometer on/off (older boxes) |
 | `sensor.<toniebox>_firmware` | Current firmware version |
 | `sensor.<toniebox>_last_seen` | Timestamp of last connection |
@@ -171,6 +185,12 @@ Each device appears under **Settings → Devices & Services → Toniebox** with 
 | `number.<toniebox>_lightring_brightness` | Light ring brightness |
 | `button.<toniebox>_refresh` | Reload device |
 | `button.<toniebox>_factory_reset` | Reset settings |
+| `binary_sensor.<toniebox>_new_content_available` | The Tonie on the box has newer content than what is playing (TNG only) |
+| `button.<toniebox>_restart_tonie` | Start the Tonie from the beginning and load new content (TNG only) |
+| `select.<toniebox>_alarm_tone` | Tone for the preview and for sleep timer alarms that don't name one; the `tone` attribute is the key to use in actions. Local only (TNG only) |
+| `button.<toniebox>_preview_alarm` | Play the picked alarm tone on the box at 50 % volume (TNG only) |
+| `button.<toniebox>_stop_alarm_preview` | Stop the preview (TNG only) |
+| `binary_sensor.<toniebox>_alarm_sounding` | An alarm or preview is sounding right now (TNG only) |
 
 ### Per Creative Tonie
 
@@ -195,7 +215,7 @@ Each device appears under **Settings → Devices & Services → Toniebox** with 
 | `button.<tonie>_refresh` | Reload Tonie data |
 
 > **Shuffle on swap** (`switch.<tonie>_shuffle_on_swap`) is a local convenience toggle with no counterpart in the Tonie Cloud:
-> - Only a *displacement* counts: the shuffle fires for the Tonie that gets **replaced** on a box by a different Tonie. Simply lifting a Tonie off (box goes empty) never shuffles it, so you can pick it up and put it back later to keep listening where you left off.
+> - Only a *displacement* counts: the shuffle fires for the Tonie that gets **replaced** on a box by a different Tonie, even if the box was empty for a while in between. Simply lifting a Tonie off (box goes empty) never shuffles it, so you can pick it up and put it back later to keep listening where you left off.
 > - Only **Creative Tonies** with **≥ 2 chapters** are shuffled.
 > - Each shuffle triggers a full re-transcode on the Tonie Cloud (typically 1–60 s) — expected, not an error.
 > - Real-time on the Toniebox 2 (TNG) via the cloud's push channel; on classic (non-TNG) boxes there is currently no placement data source to detect a swap from, so this only works on TNG.
@@ -203,6 +223,8 @@ Each device appears under **Settings → Devices & Services → Toniebox** with 
 ---
 
 ## Services
+
+These actions can only be called by Home Assistant administrators. Automations can use them too, but a script fails if a non-admin starts it: `clear_chapters`, `remove_chapter`, `upload_audio`, `redeem_content_token`, `redeem_voucher`, `dismiss_all_notifications`, `accept_invitation` and `decline_invitation`. All other actions require permission to control the target entity.
 
 ### `toniebox.sort_chapters` — Sort Chapters
 
@@ -256,7 +278,15 @@ data:
 
 Supported formats: `mp3`, `ogg`, `wav`, `flac`, `m4a`, `aac`, `opus`.
 
-This action can only be called by Home Assistant administrators (automations and scripts are allowed), because it reads a file from the host.
+This action can only be called by Home Assistant administrators (automations are allowed too), because it reads a file from the host.
+
+The file has to be in a folder Home Assistant may read: a media folder (such as `/media`), `/config/www`, or a folder listed in [`allowlist_external_dirs`](https://www.home-assistant.io/integrations/homeassistant/#allowlist_external_dirs). For the example above:
+
+```yaml
+homeassistant:
+  allowlist_external_dirs:
+    - /config/tonie_audio
+```
 
 ### `toniebox.rename_tonie` — Rename Tonie
 
@@ -300,7 +330,7 @@ service: toniebox.sleeptimer
 data:
   entity_id: media_player.my_toniebox
   minutes: 480            # maximum 1092, see below
-  one_time_alarm: true    # a one-time alarm has to be armed again every night
+  one_time_alarm: true    # default with an alarm; has to be armed again every night
   alarm:
     tone: "alarmLoop1.opus"
     volume: 100
@@ -598,8 +628,8 @@ That means: it works — but **edge cases may occur**. PRs, bug reports and impr
 - 🔘 **Buttons** zum Sortieren (Titel / Dateiname / Datum), Mischen, Leeren und Aktualisieren
 - 🔀 **Mischen** der Kapitelreihenfolge auf Wunsch (`sort_chapters` mit `sort_by: random`) oder automatisch **beim Wechsel** — ein Schalter pro Creative Tonie, der einen Tonie neu mischt, sobald er auf einer Box durch einen anderen ersetzt wird
 - 🔴 **Binary Sensors** für Transcoding, Live-Modus, Haushalt-Lock, aktive Figur und laufenden Schlaftimer
-- 🎛️ **Switches** für LED, Kapitel-Überspringen, Scrubbing, Offline-Modus, Haushalt-Sperren
-- 🌐 **Select-Entities** für Sprache, LED-Level, Tap-Richtung, Alters-Modus
+- 🎛️ **Switches** für LED, Kapitel-Überspringen, Scrubbing, Haushalt-Sperren
+- 🌐 **Select-Entities** für Sprache (Box und mehrsprachige Tonies), LED-Level, Tap-Richtung, Alters-Modus
 - ⚙️ **Services** für Automationen: Schlaftimer, sortieren, löschen, umbenennen, Tune aufspielen, Gutschein einlösen u.v.m.
 - 🌍 **Übersetzungen** für Deutsch, Englisch, Französisch, Spanisch und Italienisch
 - 🔐 Keycloak OpenID Connect Authentifizierung — selbe Zugangsdaten wie die Toniebox App
@@ -630,6 +660,20 @@ Den Ordner `custom_components/toniebox/` aus dem [neuesten Release](https://gith
 ```
 
 Home Assistant neu starten.
+
+### Update auf 5.0.0
+
+> [!IMPORTANT]
+> Version 5.0.0 wurde mit einer simulierten Tonie Cloud getestet, in dieser Zusammenstellung aber noch nicht auf einer echten Box. Probleme bitte als [Issue](https://github.com/git4sim/HA-Toniebox/issues) melden, vor allem zu Spulen, Weckton-Vorschau und Neustart-Button. Zurück geht es, indem du Version 4.1.0 installierst.
+
+Vor dem Update bitte prüfen:
+
+- **`upload_audio`** liest nur noch Ordner, auf die Home Assistant zugreifen darf. Andere Ordner wie `/config/tonie_audio` in `allowlist_external_dirs` eintragen.
+- **Nur für Administratoren:** `clear_chapters`, `remove_chapter`, `redeem_content_token`, `redeem_voucher`, `dismiss_all_notifications`, `accept_invitation` und `decline_invitation`. Automationen funktionieren weiterhin, von Nicht-Administratoren gestartete Skripte schlagen fehl.
+- **Offline-Modus** ist ein Binärsensor statt eines Schalters. Dashboards und Automationen mit dem Schalter anpassen.
+- **Aktuelle Figur** (Name und ID) gibt es nur noch für die Toniebox 2. Auf älteren Boxen waren diese Sensoren immer unbekannt und werden entfernt.
+- **Schlaftimer-Wecker** klingeln standardmäßig einmalig. Mit `one_time_alarm: false` gilt das alte Verhalten.
+- **`mac_address`** ist kein Attribut mehr. Die Adresse steht weiterhin auf der Geräteseite.
 
 ---
 
@@ -666,7 +710,7 @@ Jedes Gerät erscheint unter **Einstellungen → Geräte & Dienste → Toniebox*
 
 | Entity | Beschreibung |
 |---|---|
-| `sensor.<haushalt>_account` | Angemeldetes Konto (E-Mail) |
+| `sensor.<haushalt>_account` | Angemeldetes Konto (E-Mail), standardmäßig deaktiviert |
 | `sensor.<haushalt>_creative_tonies` | Anzahl Creative Tonies |
 | `sensor.<haushalt>_tonieboxen` | Anzahl Tonieboxen |
 | `sensor.<haushalt>_kinder` | Anzahl Kinder-Profile |
@@ -679,13 +723,13 @@ Jedes Gerät erscheint unter **Einstellungen → Geräte & Dienste → Toniebox*
 
 | Entity | Beschreibung |
 |---|---|
-| `media_player.<toniebox>` | Aktuelles Kapitel, Cover, Fortschritt und Play/Pause; bei TNG zusätzlich Play/Pause, Kapitel vor/zurück, Kapitel-Browse, Lautstärke und Schlafenlegen |
-| `sensor.<toniebox>_aktuelle_figur` | Aktuell aufgelegte Figur (Name) |
-| `sensor.<toniebox>_aktuelle_figur_id` | Aktuell aufgelegte Figur (rohe Tonie-ID — praktisch als Automations-Trigger) |
+| `media_player.<toniebox>` | Aktuelles Kapitel, Cover, Fortschritt und Play/Pause; bei TNG zusätzlich Play/Pause, Kapitel vor/zurück, Spulen im Kapitel, Kapitel-Browse, Lautstärke und Schlafenlegen |
+| `sensor.<toniebox>_aktuelle_figur` | Aktuell aufgelegte Figur (Name, nur TNG) |
+| `sensor.<toniebox>_aktuelle_figur_id` | Aktuell aufgelegte Figur (rohe Tonie-ID — praktisch als Automations-Trigger, nur TNG) |
 | `sensor.<toniebox>_einstellungen_uebertragen` | Ob die aktuellen Einstellungen übertragen wurden |
 | `switch.<toniebox>_kapitel_ueberspringen` | Kapitel-Überspringen per Tippen ein/aus |
 | `switch.<toniebox>_vorspulen_zurueckspulen` | Scrubbing durch Kippen ein/aus |
-| `switch.<toniebox>_offline_modus` | Offline-Modus |
+| `binary_sensor.<toniebox>_offline_modus` | Ob der Offline-Modus an ist (nur an der Box änderbar) |
 | `switch.<toniebox>_kippen_und_klopfen` | Beschleunigungssensor ein/aus (ältere Boxen) |
 | `sensor.<toniebox>_firmware` | Aktuelle Firmware-Version |
 | `sensor.<toniebox>_zuletzt_gesehen` | Zeitstempel der letzten Verbindung |
@@ -715,6 +759,12 @@ Jedes Gerät erscheint unter **Einstellungen → Geräte & Dienste → Toniebox*
 | `number.<toniebox>_lightring_helligkeit` | Lichtring-Helligkeit |
 | `button.<toniebox>_aktualisieren` | Gerät neu laden |
 | `button.<toniebox>_werkseinstellungen` | Einstellungen zurücksetzen |
+| `binary_sensor.<toniebox>_neue_inhalte_verfugbar` | Der Tonie auf der Box hat neuere Inhalte als gerade abgespielt werden (nur TNG) |
+| `button.<toniebox>_tonie_neu_starten` | Tonie von vorne starten und neue Inhalte laden (nur TNG) |
+| `select.<toniebox>_weckton` | Ton für die Vorschau und für Schlaftimer-Wecker ohne eigenen Ton; das Attribut `tone` ist der Schlüssel für Actions. Nur lokal (nur TNG) |
+| `button.<toniebox>_wecker_vorschau` | Gewählten Weckton mit 50 % Lautstärke auf der Box abspielen (nur TNG) |
+| `button.<toniebox>_wecker_vorschau_stoppen` | Vorschau beenden (nur TNG) |
+| `binary_sensor.<toniebox>_wecker_klingelt` | Ein Wecker oder die Vorschau klingelt gerade (nur TNG) |
 
 ### Pro Creative Tonie
 
@@ -739,7 +789,7 @@ Jedes Gerät erscheint unter **Einstellungen → Geräte & Dienste → Toniebox*
 | `button.<tonie>_aktualisieren` | Tonie-Daten neu laden |
 
 > **Beim Wechsel mischen** (`switch.<tonie>_shuffle_on_swap`) ist ein rein lokaler Schalter ohne Entsprechung in der Tonie Cloud:
-> - Nur die *Verdrängung* zählt: Gemischt wird der Tonie, der auf einer Box durch einen **anderen** Tonie ersetzt wird. Das bloße Abnehmen (Box wird leer) löst kein Mischen aus — so kannst du ihn abnehmen und später wieder auflegen, um weiterzuhören.
+> - Nur die *Verdrängung* zählt: Gemischt wird der Tonie, der auf einer Box durch einen **anderen** Tonie ersetzt wird, auch wenn die Box dazwischen eine Weile leer war. Das bloße Abnehmen (Box wird leer) löst kein Mischen aus — so kannst du ihn abnehmen und später wieder auflegen, um weiterzuhören.
 > - Nur **Kreativ-Tonies** mit **≥ 2 Kapiteln** werden gemischt.
 > - Jedes Mischen löst ein vollständiges Neu-Transkodieren in der Tonie Cloud aus (typisch 1–60 s) — das ist normal, kein Fehler.
 > - In Echtzeit auf der Toniebox 2 (TNG) über den Push-Kanal der Cloud; auf klassischen (Nicht-TNG) Boxen gibt es aktuell keine Placement-Datenquelle, um einen Wechsel zu erkennen — funktioniert daher nur auf TNG.
@@ -747,6 +797,8 @@ Jedes Gerät erscheint unter **Einstellungen → Geräte & Dienste → Toniebox*
 ---
 
 ## Services
+
+Diese Actions dürfen nur Home-Assistant-Administratoren aufrufen. Automationen können sie ebenfalls nutzen, ein Skript schlägt aber fehl, wenn es ein Nicht-Administrator startet: `clear_chapters`, `remove_chapter`, `upload_audio`, `redeem_content_token`, `redeem_voucher`, `dismiss_all_notifications`, `accept_invitation` und `decline_invitation`. Für alle anderen Actions muss der Benutzer die jeweilige Entity steuern dürfen.
 
 ### `toniebox.sort_chapters` — Kapitel sortieren
 
@@ -800,7 +852,15 @@ data:
 
 Unterstützte Formate: `mp3`, `ogg`, `wav`, `flac`, `m4a`, `aac`, `opus`.
 
-Diese Action dürfen nur Home-Assistant-Administratoren aufrufen (Automationen und Skripte funktionieren weiterhin), da sie eine Datei vom Host liest.
+Diese Action dürfen nur Home-Assistant-Administratoren aufrufen (Automationen funktionieren weiterhin), da sie eine Datei vom Host liest.
+
+Die Datei muss in einem Ordner liegen, den Home Assistant lesen darf: ein Medienordner (z. B. `/media`), `/config/www` oder ein Ordner aus [`allowlist_external_dirs`](https://www.home-assistant.io/integrations/homeassistant/#allowlist_external_dirs). Für das Beispiel oben:
+
+```yaml
+homeassistant:
+  allowlist_external_dirs:
+    - /config/tonie_audio
+```
 
 ### `toniebox.rename_tonie` — Tonie umbenennen
 
@@ -844,7 +904,7 @@ service: toniebox.sleeptimer
 data:
   entity_id: media_player.meine_toniebox
   minutes: 480            # maximal 1092, siehe unten
-  one_time_alarm: true    # ein Einmal-Wecker muss jeden Tag neu gesetzt werden
+  one_time_alarm: true    # Standard mit Wecker; muss jeden Tag neu gesetzt werden
   alarm:
     tone: "alarmLoop1.opus"
     volume: 100

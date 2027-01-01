@@ -6,6 +6,7 @@ from datetime import timedelta
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -34,13 +35,16 @@ async def async_setup_entry(
 ) -> None:
     coordinator = hass.data[DOMAIN][entry.entry_id]
     entities: list = []
+    ent_reg = er.async_get(hass)
 
     for hh_id, hh in coordinator.data.get("households", {}).items():
         # ── Household sensors ─────────────────────────────────────────────────
         entities += [
+            # Off by default: it puts the account email into states and history.
             HouseholdSensor(
                 coordinator, hh_id, "account", "mdi:account",
                 lambda d: d.get("me", {}).get("email", "unknown"),
+                enabled_default=False,
             ),
             HouseholdCountSensor(coordinator, hh_id, "tonies",        "mdi:teddy-bear",         "creativetonies"),
             HouseholdCountSensor(coordinator, hh_id, "content_tonies","mdi:music-box-multiple", "contenttonies"),
@@ -54,9 +58,18 @@ async def async_setup_entry(
 
         # ── Toniebox sensors ──────────────────────────────────────────────────
         for tb_id, tb in hh.get("tonieboxes", {}).items():
+            # The Tonie Cloud only tells which Tonie is on a Toniebox 2. On older
+            # boxes these sensors could never be anything but unknown.
+            if is_tng_box(tb):
+                entities += [
+                    TonieboxCurrentTonieSensor(coordinator, hh_id, tb_id),
+                    TonieboxCurrentTonieIdSensor(coordinator, hh_id, tb_id),
+                ]
+            elif tb.get("generation") in ("classic", "rosered"):
+                for key in ("current_tonie", "current_tonie_id"):
+                    if old := ent_reg.async_get_entity_id("sensor", DOMAIN, f"tb_{tb_id}_{key}"):
+                        ent_reg.async_remove(old)
             entities += [
-                TonieboxCurrentTonieSensor(coordinator, hh_id, tb_id),
-                TonieboxCurrentTonieIdSensor(coordinator, hh_id, tb_id),
                 TonieboxFirmwareSensor(coordinator, hh_id, tb_id),
                 TonieboxLastSeenSensor(coordinator, hh_id, tb_id),
                 TonieboxOnlineStateSensor(coordinator, hh_id, tb_id),
@@ -166,10 +179,11 @@ class _Base(CoordinatorEntity, SensorEntity):
 class HouseholdSensor(_Base):
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator, hh_id, key, icon, value_fn):
+    def __init__(self, coordinator, hh_id, key, icon, value_fn, enabled_default=True):
         super().__init__(coordinator)
         self._hh_id = hh_id
         self._value_fn = value_fn
+        self._attr_entity_registry_enabled_default = enabled_default
         self._attr_unique_id = f"hh_{hh_id}_{key}"
         self._attr_translation_key = key
         self._attr_icon = icon
@@ -344,7 +358,6 @@ class TonieboxGenerationSensor(_TbBase):
     def extra_state_attributes(self):
         return {
             "device_id": self._tb.get("id"),
-            "mac_address": self._tb.get("mac_address"),
             "product": self._tb.get("product"),
             "offline_mode": self._tb.get("offline_mode"),
         }
@@ -931,7 +944,7 @@ class TonieboxCurrentTonieSensor(_TbBase):
             ),
             "chapters": [
                 {"title": c.get("title"), "seconds": c.get("seconds")}
-                for c in pi.get("chapters", [])
+                for c in pi.get("chapters") or []
             ],
         }
 

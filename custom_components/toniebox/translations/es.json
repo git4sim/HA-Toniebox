@@ -24,6 +24,7 @@
       "unknown": "Ha ocurrido un error inesperado."
     },
     "abort": {
+      "wrong_account": "Inicia sesión con la misma cuenta que antes. Para usar otra cuenta, añade la integración de nuevo.",
       "already_configured": "Esta cuenta de Toniebox ya está configurada.",
       "reauth_successful": "La reautenticación fue exitosa."
     }
@@ -205,6 +206,11 @@
     }
   },
   "entity": {
+    "button": {
+      "preview_alarm": {"name": "Vista previa de alarma"},
+      "stop_alarm_preview": {"name": "Detener vista previa de alarma"},
+      "restart_playback": {"name": "Reiniciar Tonie"}
+    },
     "sensor": {
       "next_alarm": {
         "name": "Próxima alarma"
@@ -228,6 +234,9 @@
       "toniebox_image": {"name": "Imagen"}
     },
     "binary_sensor": {
+      "alarm_sounding": {"name": "Alarma sonando"},
+      "new_content": {"name": "Nuevo contenido disponible"},
+      "offline_mode": {"name": "Modo sin conexión"},
       "charging": {"name": "Cargando"},
       "headphones_connected": {"name": "Conectados"},
       "sleeptimer_active": {"name": "Temporizador de apagado activo"}
@@ -253,6 +262,8 @@
       }
     },
     "select": {
+      "tonie_language": {"name": "Idioma"},
+      "alarm_tone": {"name": "Tono de alarma"},
       "led_level": {
         "name": "Brillo LED",
         "state": {
@@ -294,9 +305,6 @@
       },
       "scrubbing": {
         "name": "Inclinar para rebobinar"
-      },
-      "offline_mode": {
-        "name": "Modo sin conexión"
       },
       "accelerometer": {
         "name": "Inclinar y golpear"

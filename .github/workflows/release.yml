@@ -12,12 +12,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Bump version in manifest.json
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          VERSION="${{ github.ref_name }}"
-          VERSION="${VERSION#v}"  # strip leading 'v'
+          VERSION="${TAG#v}"  # strip leading 'v'
           jq --arg v "$VERSION" '.version = $v' \
             custom_components/toniebox/manifest.json > /tmp/manifest.json
           mv /tmp/manifest.json custom_components/toniebox/manifest.json
@@ -29,16 +30,33 @@ jobs:
           zip -r ../toniebox.zip toniebox/ -x "**/__pycache__/*" -x "**/*.pyc"
           cd ..
 
+      # Uses .github/release-notes/<tag>.md, or a default text if there is none.
+      - name: Prepare release notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          NOTES=".github/release-notes/${TAG}.md"
+          if [ -f "$NOTES" ]; then
+            cp "$NOTES" /tmp/release-notes.md
+          else
+            cat > /tmp/release-notes.md <<EOF
+          ## Toniebox Integration ${TAG}
+
+          ### Installation
+          Download \`toniebox.zip\`, extract to \`config/custom_components/\`, restart HA.
+
+          Or use [HACS](https://hacs.xyz) for automatic updates.
+          EOF
+          fi
+
       - name: Create Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: toniebox.zip
-          body: |
-            ## Toniebox Integration ${{ github.ref_name }}
-
-            ### Installation
-            Download `toniebox.zip`, extract to `config/custom_components/`, restart HA.
-
-            Or use [HACS](https://hacs.xyz) for automatic updates.
+          # Tags like v5.0.0-beta.1 become pre-releases, which HACS only offers
+          # to users who opted in to beta versions.
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ !contains(github.ref_name, '-') }}
+          body_path: /tmp/release-notes.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

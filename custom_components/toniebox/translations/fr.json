@@ -24,6 +24,7 @@
       "unknown": "Une erreur inattendue s'est produite."
     },
     "abort": {
+      "wrong_account": "Connectez-vous avec le même compte qu'avant. Pour utiliser un autre compte, ajoutez à nouveau l'intégration.",
       "already_configured": "Ce compte Toniebox est déjà configuré.",
       "reauth_successful": "La reconnexion a réussi."
     }
@@ -205,6 +206,11 @@
     }
   },
   "entity": {
+    "button": {
+      "preview_alarm": {"name": "Aperçu du réveil"},
+      "stop_alarm_preview": {"name": "Arrêter l'aperçu du réveil"},
+      "restart_playback": {"name": "Redémarrer le Tonie"}
+    },
     "sensor": {
       "next_alarm": {
         "name": "Prochain réveil"
@@ -228,6 +234,9 @@
       "toniebox_image": {"name": "Image"}
     },
     "binary_sensor": {
+      "alarm_sounding": {"name": "Réveil en cours"},
+      "new_content": {"name": "Nouveau contenu disponible"},
+      "offline_mode": {"name": "Mode hors ligne"},
       "charging": {"name": "En charge"},
       "headphones_connected": {"name": "Connecté"},
       "sleeptimer_active": {"name": "Minuteur de veille actif"}
@@ -253,6 +262,8 @@
       }
     },
     "select": {
+      "tonie_language": {"name": "Langue"},
+      "alarm_tone": {"name": "Sonnerie du réveil"},
       "led_level": {
         "name": "Luminosité LED",
         "state": {
@@ -294,9 +305,6 @@
       },
       "scrubbing": {
         "name": "Incliner pour rembobiner"
-      },
-      "offline_mode": {
-        "name": "Mode hors ligne"
       },
       "accelerometer": {
         "name": "Incliner et tapoter"

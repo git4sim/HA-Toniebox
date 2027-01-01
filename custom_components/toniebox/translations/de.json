@@ -24,6 +24,7 @@
       "unknown": "Ein unbekannter Fehler ist aufgetreten."
     },
     "abort": {
+      "wrong_account": "Bitte melde dich mit demselben Konto wie zuvor an. Für ein anderes Konto füge die Integration erneut hinzu.",
       "already_configured": "Dieses Toniebox-Konto ist bereits eingerichtet.",
       "reauth_successful": "Die erneute Anmeldung war erfolgreich."
     }
@@ -183,6 +184,8 @@
       "max_headphone_volume": {"name": "Max. Kopfhörerlautstärke"}
     },
     "select": {
+      "tonie_language": {"name": "Sprache"},
+      "alarm_tone": {"name": "Weckton"},
       "led_level": {
         "name": "LED-Helligkeit",
         "state": {"on": "An", "off": "Aus", "dimmed": "Gedimmt"}
@@ -204,7 +207,6 @@
     "switch": {
       "skipping": {"name": "Klappsen zum Überspringen"},
       "scrubbing": {"name": "Neigen zum Zurück- und Vorspulen"},
-      "offline_mode": {"name": "Offline-Modus"},
       "accelerometer": {"name": "Kippen & Klopfen"},
       "private": {"name": "Nur in diesem Haushalt abspielen"},
       "live": {"name": "Live-Funktion"},
@@ -212,6 +214,9 @@
       "lock_household": {"name": "Im Haushalt sperren"}
     },
     "button": {
+      "preview_alarm": {"name": "Wecker-Vorschau"},
+      "stop_alarm_preview": {"name": "Wecker-Vorschau stoppen"},
+      "restart_playback": {"name": "Tonie neu starten"},
       "refresh_all": {"name": "Alle aktualisieren"},
       "clear_chapters": {"name": "Alle Kapitel löschen"},
       "sort_by_title": {"name": "Nach Titel sortieren"},
@@ -226,6 +231,9 @@
       "toniebox_image": {"name": "Bild"}
     },
     "binary_sensor": {
+      "alarm_sounding": {"name": "Wecker klingelt"},
+      "new_content": {"name": "Neue Inhalte verfügbar"},
+      "offline_mode": {"name": "Offline-Modus"},
       "online": {"name": "Online"},
       "led_active": {"name": "LED aktiv"},
       "currently_active": {"name": "Gerade aktiv"},

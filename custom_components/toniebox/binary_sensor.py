@@ -34,12 +34,16 @@ async def async_setup_entry(
             entities += [
                 TonieboxOnlineSensor(coordinator, hh_id, tb_id),
                 TonieboxLEDSensor(coordinator, hh_id, tb_id),
+                TonieboxOfflineModeSensor(coordinator, hh_id, tb_id),
             ]
             # ICI sensors — TNG boxes only (via real-time push)
             if is_tng_box(tb):
                 entities.append(TonieboxChargingSensor(coordinator, hh_id, tb_id))
                 entities.append(HeadphonesConnectedSensor(coordinator, hh_id, tb_id))
                 entities.append(TonieboxSleepTimerActiveSensor(coordinator, hh_id, tb_id))
+                entities.append(TonieboxNewContentSensor(coordinator, hh_id, tb_id))
+                if "sleepTimerAlarm" in tb.get("features", []):
+                    entities.append(TonieboxAlarmSensor(coordinator, hh_id, tb_id))
     # ── Content Tonie binary sensors ─────────────────────────────────────────
     for hh_id, hh in coordinator.data.get("households", {}).items():
         for ct_id in hh.get("contenttonies", {}):
@@ -170,6 +174,21 @@ class TonieboxLEDSensor(_TbBin):
         return self._tb.get("led", True)
 
 
+class TonieboxOfflineModeSensor(_TbBin):
+    """Whether the box is in offline mode (read-only, set on the box itself)."""
+
+    _attr_icon = "mdi:cloud-off-outline"
+    _attr_translation_key = "offline_mode"
+
+    def __init__(self, coordinator, hh_id, tb_id):
+        super().__init__(coordinator, hh_id, tb_id)
+        self._attr_unique_id = f"tb_{tb_id}_offline_mode"
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._tb.get("offline_mode", False))
+
+
 class TonieboxChargingSensor(_TbBin):
     """Whether a TNG Toniebox is currently charging (via ICI real-time push)."""
 
@@ -212,6 +231,38 @@ class TonieboxSleepTimerActiveSensor(_TbBin):
         if timer.get("state") == "on" and isinstance(until, (int, float)):
             sleep_until = datetime.fromtimestamp(until, tz=timezone.utc).isoformat()
         return {"sleep_until": sleep_until, "duration_seconds": timer.get("duration"), "alarm": timer.get("alarm")}
+
+
+class TonieboxNewContentSensor(_TbBin):
+    """Whether the Tonie on the box has newer content than what is playing."""
+
+    _attr_icon = "mdi:update"
+    _attr_translation_key = "new_content"
+
+    def __init__(self, coordinator, hh_id, tb_id):
+        super().__init__(coordinator, hh_id, tb_id)
+        self._attr_unique_id = f"tb_{tb_id}_new_content"
+
+    @property
+    def is_on(self) -> bool:
+        fresh = self._tb.get("fresh_tonie")
+        placed = (self._tb.get("placement") or {}).get("tonie") or {}
+        return bool(fresh) and fresh == placed.get("id")
+
+
+class TonieboxAlarmSensor(_TbBin):
+    """Whether an alarm or alarm preview is sounding on the box right now."""
+
+    _attr_icon = "mdi:alarm-bell"
+    _attr_translation_key = "alarm_sounding"
+
+    def __init__(self, coordinator, hh_id, tb_id):
+        super().__init__(coordinator, hh_id, tb_id)
+        self._attr_unique_id = f"tb_{tb_id}_alarm_sounding"
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._tb.get("alarm_tone"))
 
 
 class HeadphonesConnectedSensor(_TbBin):
