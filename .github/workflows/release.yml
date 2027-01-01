@@ -30,6 +30,25 @@ jobs:
           zip -r ../toniebox.zip toniebox/ -x "**/__pycache__/*" -x "**/*.pyc"
           cd ..
 
+      # Uses .github/release-notes/<tag>.md, or a default text if there is none.
+      - name: Prepare release notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          NOTES=".github/release-notes/${TAG}.md"
+          if [ -f "$NOTES" ]; then
+            cp "$NOTES" /tmp/release-notes.md
+          else
+            cat > /tmp/release-notes.md <<EOF
+          ## Toniebox Integration ${TAG}
+
+          ### Installation
+          Download \`toniebox.zip\`, extract to \`config/custom_components/\`, restart HA.
+
+          Or use [HACS](https://hacs.xyz) for automatic updates.
+          EOF
+          fi
+
       - name: Create Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
@@ -37,12 +56,7 @@ jobs:
           # Tags like v5.0.0-beta.1 become pre-releases, which HACS only offers
           # to users who opted in to beta versions.
           prerelease: ${{ contains(github.ref_name, '-') }}
-          body: |
-            ## Toniebox Integration ${{ github.ref_name }}
-
-            ### Installation
-            Download `toniebox.zip`, extract to `config/custom_components/`, restart HA.
-
-            Or use [HACS](https://hacs.xyz) for automatic updates.
+          make_latest: ${{ !contains(github.ref_name, '-') }}
+          body_path: /tmp/release-notes.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
