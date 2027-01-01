@@ -78,11 +78,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     coordinator = TonieboxDataUpdateCoordinator(hass, client, entry)
 
+    # Load the persisted "shuffle on swap" state before the first refresh, so a
+    # swap done while Home Assistant was off is noticed.
+    await coordinator.async_load_shuffle()
+
     # Raises ConfigEntryAuthFailed or ConfigEntryNotReady by itself.
     await coordinator.async_config_entry_first_refresh()
-
-    # Load persisted "shuffle on swap" switch states before platforms are set up.
-    await coordinator.async_load_shuffle()
 
     # Start ICI real-time connection for TNG boxes
     await coordinator.async_start_ici()
@@ -578,9 +579,12 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
         # Persisted per-Creative-Tonie toggle (tonie_id → bool).
         self.shuffle_enabled: dict[str, bool] = {}
         self._shuffle_store: Store | None = None
-        # Last placed tonie per box (box_id → tonie_id | None), tracked in memory
-        # to detect a *displacement* (one tonie replaced by a different one).
-        self._last_placed: dict[str, str | None] = {}
+        # Last Tonie that was on each box (box_id → tonie_id), persisted. Not
+        # cleared when the box goes empty: a normal swap is "lift A off, put B
+        # on", so the predecessor has to survive the empty phase.
+        self._last_placed: dict[str, str] = {}
+        # Creative Tonies that are being shuffled right now.
+        self._shuffle_in_flight: set[str] = set()
         # ── Stale device cleanup ──
         # Incremented on every completed cloud poll; cleanup runs once per poll
         # (not on every ICI push, which also notifies coordinator listeners).
@@ -617,6 +621,19 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
         enabled = (stored or {}).get("shuffleEnabled")
         if isinstance(enabled, dict):
             self.shuffle_enabled = {k: bool(v) for k, v in enabled.items()}
+        last = (stored or {}).get("lastPlaced")
+        if isinstance(last, dict):
+            self._last_placed = {k: v for k, v in last.items() if isinstance(v, str) and v}
+
+    def _save_shuffle_state(self) -> None:
+        if self._shuffle_store:
+            self._shuffle_store.async_delay_save(
+                lambda: {
+                    "shuffleEnabled": self.shuffle_enabled,
+                    "lastPlaced": self._last_placed,
+                },
+                1,
+            )
 
     def is_shuffle_enabled(self, tonie_id: str) -> bool:
         """Return True if 'shuffle on swap' is active for this Creative Tonie."""
@@ -625,10 +642,7 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
     async def async_set_shuffle_enabled(self, tonie_id: str, enabled: bool) -> None:
         """Persist the 'shuffle on swap' toggle for a Creative Tonie."""
         self.shuffle_enabled[tonie_id] = enabled
-        if self._shuffle_store:
-            self._shuffle_store.async_delay_save(
-                lambda: {"shuffleEnabled": self.shuffle_enabled}, 1
-            )
+        self._save_shuffle_state()
 
     def _find_creative_tonie(self, tonie_id: str, data: dict) -> tuple[str | None, dict | None]:
         """Return (household_id, tonie_dict) for a Creative Tonie id, or (None, None)."""
@@ -638,23 +652,36 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
                 return hh_id, tonie
         return None, None
 
+    @staticmethod
+    def _placed_tonie_id(tb: dict) -> str | None:
+        placed = (tb.get("placement") or {}).get("tonie") or {}
+        return placed.get("id") if isinstance(placed, dict) else None
+
+    def _is_placed_elsewhere(self, tonie_id: str, except_tb_id: str, data: dict) -> bool:
+        """True if the Tonie is on another box now (moved, not swapped out)."""
+        return any(
+            tb_id != except_tb_id and self._placed_tonie_id(tb) == tonie_id
+            for hh in (data or {}).get("households", {}).values()
+            for tb_id, tb in hh.get("tonieboxes", {}).items()
+        )
+
     def _note_placement(self, tb_id: str, current_tonie_id: str | None, data: dict) -> None:
         """Update last-placed tracking for a box and shuffle the displaced Tonie.
 
         A shuffle is only triggered when a Creative Tonie with the switch enabled
-        (and ≥ 2 chapters) is replaced on a box by a *different* Tonie. Merely
-        removing a Tonie (box goes empty) never triggers a shuffle, so you can
-        pick a figure up and later put it back to continue where it left off.
+        (and ≥ 2 chapters) is followed on a box by a *different* Tonie, no matter
+        how long the box was empty in between. Lifting a Tonie off and putting
+        the same one back never shuffles, so it continues where it left off.
         """
-        old_tonie_id = self._last_placed.get(tb_id)
-        self._last_placed[tb_id] = current_tonie_id
-
         if not current_tonie_id:
-            return  # box emptied → removal only, never a shuffle
-        if old_tonie_id is None:
-            return  # first placement seen for this box → no predecessor
+            return  # box emptied → keep remembering the predecessor
+        old_tonie_id = self._last_placed.get(tb_id)
         if old_tonie_id == current_tonie_id:
             return  # no real change
+        self._last_placed[tb_id] = current_tonie_id
+        self._save_shuffle_state()
+        if old_tonie_id is None:
+            return  # first placement seen for this box → no predecessor
         # old_tonie_id was displaced by a different tonie → maybe shuffle it
         if not self.is_shuffle_enabled(old_tonie_id):
             return
@@ -666,31 +693,24 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
             chapter_count = len(tonie.get("chapters", []))
         if chapter_count < 2:
             return
+        if self._is_placed_elsewhere(old_tonie_id, tb_id, data):
+            return  # moved to another box and in use there
+        if old_tonie_id in self._shuffle_in_flight:
+            return
+        self._shuffle_in_flight.add(old_tonie_id)
         self.hass.async_create_task(self._async_shuffle_on_swap(hh_id, old_tonie_id))
 
     def _process_placements(self, data: dict) -> None:
         """Feed the current placement of every box into the swap detector."""
         for hh in data.get("households", {}).values():
             for tb_id, tb in hh.get("tonieboxes", {}).items():
-                placed = (tb.get("placement") or {}).get("tonie") or {}
-                tonie_id = placed.get("id") if isinstance(placed, dict) else None
-                self._note_placement(tb_id, tonie_id, data)
+                self._note_placement(tb_id, self._placed_tonie_id(tb), data)
 
     async def _async_shuffle_on_swap(self, hh_id: str, tonie_id: str) -> None:
         """Shuffle a Creative Tonie's chapters after it was swapped out."""
-        # Re-check right before executing — state/content may have changed.
-        if not self.is_shuffle_enabled(tonie_id):
-            return
-        found_hh, tonie = self._find_creative_tonie(tonie_id, self.data or {})
-        hh_id = found_hh or hh_id
-        if tonie is None:
-            return
-        chapter_count = tonie.get("chapter_count")
-        if chapter_count is None:
-            chapter_count = len(tonie.get("chapters", []))
-        if chapter_count < 2:
-            return
         try:
+            # sort_chapters fetches the live chapter list itself and does nothing
+            # for fewer than 2 chapters.
             await self.client.sort_chapters(hh_id, tonie_id, SORT_BY_RANDOM)
             _LOGGER.info(
                 "Auto-shuffled chapters of Creative Tonie %s after it was swapped out",
@@ -699,6 +719,8 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
             await self.async_request_refresh()
         except Exception as err:
             _LOGGER.warning("Auto-shuffle failed for Creative Tonie %s: %s", tonie_id, err)
+        finally:
+            self._shuffle_in_flight.discard(tonie_id)
 
     async def async_start_ici(self) -> None:
         """Start ICI MQTT connection for real-time TNG box data."""
@@ -1722,6 +1744,8 @@ class TonieboxDataUpdateCoordinator(DataUpdateCoordinator):
                         "name": box.get("name", b_id),
                         "household_id": hh_id,
                         "image_url": box.get("imageUrl") or box.get("image_url"),
+                        "front_image_url": box.get("frontImageUrl"),
+                        "birdseye_image_url": box.get("birdseyeImageUrl"),
                         "generation": box.get("generation"),
                         "product": box.get("product"),
                         "features": box.get("features", []),

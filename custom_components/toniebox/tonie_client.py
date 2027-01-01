@@ -676,7 +676,13 @@ class TonieCloudClient:
             # Nothing to shuffle with fewer than 2 chapters.
             if len(chapters) < 2:
                 return
-            random.shuffle(chapters)
+            # With only a few chapters a plain shuffle often returns the same
+            # order, so make sure it differs.
+            original = list(chapters)
+            for _ in range(10):
+                random.shuffle(chapters)
+                if chapters != original:
+                    break
         await self.patch_creative_tonie(household_id, tonie_id, {"chapters": chapters})
 
     async def clear_chapters(self, household_id: str, tonie_id: str) -> None:
