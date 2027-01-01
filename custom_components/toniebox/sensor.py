@@ -38,9 +38,11 @@ async def async_setup_entry(
     for hh_id, hh in coordinator.data.get("households", {}).items():
         # ── Household sensors ─────────────────────────────────────────────────
         entities += [
+            # Off by default: it puts the account email into states and history.
             HouseholdSensor(
                 coordinator, hh_id, "account", "mdi:account",
                 lambda d: d.get("me", {}).get("email", "unknown"),
+                enabled_default=False,
             ),
             HouseholdCountSensor(coordinator, hh_id, "tonies",        "mdi:teddy-bear",         "creativetonies"),
             HouseholdCountSensor(coordinator, hh_id, "content_tonies","mdi:music-box-multiple", "contenttonies"),
@@ -166,10 +168,11 @@ class _Base(CoordinatorEntity, SensorEntity):
 class HouseholdSensor(_Base):
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator, hh_id, key, icon, value_fn):
+    def __init__(self, coordinator, hh_id, key, icon, value_fn, enabled_default=True):
         super().__init__(coordinator)
         self._hh_id = hh_id
         self._value_fn = value_fn
+        self._attr_entity_registry_enabled_default = enabled_default
         self._attr_unique_id = f"hh_{hh_id}_{key}"
         self._attr_translation_key = key
         self._attr_icon = icon
@@ -344,7 +347,6 @@ class TonieboxGenerationSensor(_TbBase):
     def extra_state_attributes(self):
         return {
             "device_id": self._tb.get("id"),
-            "mac_address": self._tb.get("mac_address"),
             "product": self._tb.get("product"),
             "offline_mode": self._tb.get("offline_mode"),
         }
@@ -931,7 +933,7 @@ class TonieboxCurrentTonieSensor(_TbBase):
             ),
             "chapters": [
                 {"title": c.get("title"), "seconds": c.get("seconds")}
-                for c in pi.get("chapters", [])
+                for c in pi.get("chapters") or []
             ],
         }
 

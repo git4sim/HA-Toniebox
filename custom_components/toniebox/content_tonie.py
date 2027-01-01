@@ -31,9 +31,6 @@ from .device_info import content_tonie_device_info, disc_device_info
 
 _LOGGER = logging.getLogger(__name__)
 
-# Languages supported by multi-language Content Tonies (same as Toniebox)
-_LANGUAGES = ["de", "en", "en-us", "fr"]
-
 
 # ── Base ──────────────────────────────────────────────────────────────────────
 
@@ -290,10 +287,7 @@ class ContentTonieTuneRemoveButton(_CTBase, ButtonEntity):
 class ContentTonieLanguageSelect(_CTBase, SelectEntity):
     """Language selector for multi-language Content Tonies."""
     _attr_icon = "mdi:translate"
-    _attr_options = _LANGUAGES
-    # Hidden by default — only relevant for multi-language Content Tonies
-    _attr_entity_registry_enabled_default = False
-    _attr_translation_key = "language"
+    _attr_translation_key = "tonie_language"
 
     def __init__(self, coordinator, hh_id, ct_id):
         super().__init__(coordinator, hh_id, ct_id)
@@ -306,16 +300,23 @@ class ContentTonieLanguageSelect(_CTBase, SelectEntity):
         super()._handle_coordinator_update()
 
     @property
-    def current_option(self) -> str:
+    def _languages(self) -> tuple[str | None, list[str]]:
+        return self.coordinator.tonie_languages.get(self._ct_id, (None, []))
+
+    @property
+    def options(self) -> list[str]:
+        return self._languages[1]
+
+    @property
+    def current_option(self) -> str | None:
         if self._optimistic:
             return self._optimistic
-        lang = self._ct.get("language")
-        return lang if lang in _LANGUAGES else _LANGUAGES[0]
+        language, options = self._languages
+        return language if language in options else None
 
     @property
     def available(self) -> bool:
-        # Only meaningful when the API returns a language field
-        return self._ct.get("language") is not None
+        return super().available and bool(self.options)
 
     async def async_select_option(self, option: str) -> None:
         self._optimistic = option

@@ -30,9 +30,6 @@ class _TbNumberDesc(NumberEntityDescription):
 
 
 # ── All number entities ───────────────────────────────────────────────────────
-# Volume / headphone limits  (enum: 25 / 50 / 75 / 100 per API)
-_VOLUME_LEVELS = [25, 50, 75, 100]
-
 _TB_NUMBERS: list[_TbNumberDesc] = [
     # ── TNG-generation (lightring, bedtime) ───────────────────────────────────
     _TbNumberDesc(
@@ -79,12 +76,12 @@ _TB_NUMBERS: list[_TbNumberDesc] = [
         api_key="bedtimeMaxHeadphoneVolume",
         feature_required="tngSettings",
     ),
-    # ── Toniebox 2 / TNG (granular 1-100% max volume) ─────────────────────────
+    # Volume limits: any percentage from 25 up, like the official app
     _TbNumberDesc(
         key="max_volume",
         name="Max. Box Volume",
         icon="mdi:volume-high",
-        native_min_value=1, native_max_value=100, native_step=1,
+        native_min_value=25, native_max_value=100, native_step=1,
         native_unit_of_measurement="%",
         mode=NumberMode.SLIDER,
         data_key="max_volume",
@@ -95,14 +92,14 @@ _TB_NUMBERS: list[_TbNumberDesc] = [
         key="max_headphone_volume",
         name="Max. Headphone Volume",
         icon="mdi:headphones",
-        native_min_value=1, native_max_value=100, native_step=1,
+        native_min_value=25, native_max_value=100, native_step=1,
         native_unit_of_measurement="%",
         mode=NumberMode.SLIDER,
         data_key="max_headphone_volume",
         api_key="maxHeadphoneVolume",
         feature_required="tngSettings",
     ),
-    # ── Classic boxes (volume enum: 25/50/75/100) ─────────────────────────────
+    # ── Classic boxes only accept 25/50/75/100 ────────────────────────────────
     _TbNumberDesc(
         key="max_volume",
         name="Max. Box Volume",

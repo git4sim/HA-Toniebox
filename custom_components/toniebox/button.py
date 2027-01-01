@@ -5,10 +5,11 @@ from dataclasses import dataclass, field
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import DOMAIN, is_tng_box
 from .content_tonie import ContentTonieTuneRemoveButton
 from .device_info import creative_tonie_device_info, toniebox_device_info, household_device_info, forget_removed_ids
 
@@ -46,9 +47,14 @@ async def async_setup_entry(
                 entities.append(CreativeTonieButton(coordinator, hh_id, t_id, desc))
 
         # Per Toniebox: refresh + reset buttons
-        for tb_id in hh.get("tonieboxes", {}):
+        for tb_id, tb in hh.get("tonieboxes", {}).items():
             entities.append(TonieboxRefreshButton(coordinator, hh_id, tb_id))
             entities.append(TonieboxResetButton(coordinator, hh_id, tb_id))
+            if is_tng_box(tb):
+                entities.append(TonieboxRestartButton(coordinator, hh_id, tb_id))
+                if "sleepTimerAlarm" in tb.get("features", []):
+                    entities.append(TonieboxPreviewAlarmButton(coordinator, hh_id, tb_id))
+                    entities.append(TonieboxStopPreviewButton(coordinator, hh_id, tb_id))
 
     # ── Content Tonie buttons ─────────────────────────────────────────────────
     for hh_id, hh in coordinator.data.get("households", {}).items():
@@ -171,3 +177,62 @@ class TonieboxResetButton(CoordinatorEntity, ButtonEntity):
             self._hh_id, self._tb_id, {"reset": True}
         )
         await self.coordinator.async_request_refresh()
+
+
+# ── Toniebox 2 live buttons ───────────────────────────────────────────────────
+
+class _LiveButton(CoordinatorEntity, ButtonEntity):
+    """Button that sends a live command to a Toniebox 2."""
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator, hh_id: str, tb_id: str) -> None:
+        super().__init__(coordinator)
+        self._hh_id = hh_id
+        self._tb_id = tb_id
+        self._attr_unique_id = f"tb_{tb_id}_btn_{self._attr_translation_key}"
+
+    @property
+    def _tb(self) -> dict:
+        return (
+            self.coordinator.data
+            .get("households", {}).get(self._hh_id, {})
+            .get("tonieboxes", {}).get(self._tb_id, {})
+        )
+
+    @property
+    def device_info(self) -> dict:
+        return toniebox_device_info(self.coordinator, self._hh_id, self._tb_id)
+
+    def _send(self) -> bool:
+        raise NotImplementedError
+
+    async def async_press(self) -> None:
+        if not self._send():
+            raise HomeAssistantError("No live connection to the Tonie Cloud")
+
+
+class TonieboxRestartButton(_LiveButton):
+    """Start the Tonie from the beginning, loading any newer content."""
+    _attr_translation_key = "restart_playback"
+    _attr_icon = "mdi:restart"
+
+    def _send(self) -> bool:
+        return self.coordinator.ici_restart_playback(self._tb)
+
+
+class TonieboxPreviewAlarmButton(_LiveButton):
+    """Play the picked alarm tone on the box."""
+    _attr_translation_key = "preview_alarm"
+    _attr_icon = "mdi:alarm-note"
+
+    def _send(self) -> bool:
+        return self.coordinator.ici_preview_alarm(self._tb_id, self._tb.get("mac_address") or "")
+
+
+class TonieboxStopPreviewButton(_LiveButton):
+    """Stop a running alarm preview."""
+    _attr_translation_key = "stop_alarm_preview"
+    _attr_icon = "mdi:alarm-note-off"
+
+    def _send(self) -> bool:
+        return self.coordinator.ici_stop_alarm_preview(self._tb.get("mac_address") or "")

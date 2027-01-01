@@ -14,6 +14,7 @@ from homeassistant.components.media_player import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.translation import (
     async_get_cached_translations,
@@ -144,6 +145,11 @@ class CreativeToniePlayer(CoordinatorEntity, MediaPlayerEntity):
         if media_id.startswith("sort:"):
             await client.sort_chapters(self._hh_id, self._t_id, media_id.split(":", 1)[1])
         elif media_id == "clear":
+            # Same rule as the clear_chapters action.
+            if self._context and self._context.user_id:
+                user = await self.hass.auth.async_get_user(self._context.user_id)
+                if user is None or not user.is_admin:
+                    raise Unauthorized(context=self._context, entity_id=self.entity_id)
             await client.clear_chapters(self._hh_id, self._t_id)
         else:
             _LOGGER.warning("Unsupported media_id: %s", media_id)
@@ -273,7 +279,7 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
         if not self._placed_tonie():
             return MediaPlayerState.ON if self._tb.get("last_seen") else MediaPlayerState.OFF
         ps = self._playback_state
-        if ps.get("ended"):
+        if ps.get("ended") or ps.get("blocked"):
             return MediaPlayerState.IDLE
         if ps.get("paused"):
             return MediaPlayerState.PAUSED
@@ -339,19 +345,28 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
 
     @property
     def volume_level(self) -> float | None:
-        """Current playback volume as 0.0–1.0 (from the box's live hardware %)."""
-        pct = self._volume.get("hardware_percentage")
-        if isinstance(pct, (int, float)):
-            return max(0.0, min(1.0, pct / 100))
+        """Current playback volume as 0.0–1.0.
+
+        Based on the level, the same scale volume_set uses, so the slider stays
+        where it was put. The hardware % is not linear to the level.
+        """
         level = self._volume.get("level")
         if isinstance(level, (int, float)):
             return max(0.0, min(1.0, level / ICI_VOLUME_MAX_LEVEL))
+        pct = self._volume.get("hardware_percentage")
+        if isinstance(pct, (int, float)):
+            return max(0.0, min(1.0, pct / 100))
         return None
 
     # ── Controls (published to the ICI broker, mirroring the Tonies app) ───────
 
     async def async_media_play(self) -> None:
-        if self._is_tng:
+        if not self._is_tng:
+            return
+        if self._playback_state.get("ended"):
+            # A finished Tonie doesn't react to "start", so begin again.
+            self.coordinator.ici_restart_playback(self._tb)
+        else:
             self.coordinator.ici_playback_command(self._mac, "start")
 
     async def async_media_pause(self) -> None:
@@ -389,15 +404,15 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
         if not self._is_tng:
             return
         current = self._volume.get("level")
-        base = current if isinstance(current, int) else 0
-        self.coordinator.ici_set_volume_level(self._mac, base + 1)
+        if isinstance(current, int):
+            self.coordinator.ici_set_volume_level(self._mac, current + 1)
 
     async def async_volume_down(self) -> None:
         if not self._is_tng:
             return
         current = self._volume.get("level")
-        base = current if isinstance(current, int) else 1
-        self.coordinator.ici_set_volume_level(self._mac, base - 1)
+        if isinstance(current, int):
+            self.coordinator.ici_set_volume_level(self._mac, current - 1)
 
     async def async_turn_off(self) -> None:
         """Put the Toniebox to sleep (it goes offline)."""
@@ -422,6 +437,9 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
         0-based index while the label shows a human-friendly 1-based number.
         """
         current = self._playback_state.get("chapter")   # 0-based box index
+        # Chapters without a picture of their own get the content's cover, like
+        # in the app, or else the figure.
+        cover = (self._tb.get("playback_info") or {}).get("coverUrl") or self.media_image_url
         children = []
         for idx, ch in enumerate(self._chapters()):     # idx = 0-based box index
             title = ch.get("title") or ch.get("tuneTitle") or _translate(self.hass, "chapter_number", number=idx + 1)
@@ -435,6 +453,7 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
                     media_content_id=f"chapter:{idx}",
                     can_play=True,
                     can_expand=False,
+                    thumbnail=ch.get("coverUrl") or cover,
                 )
             )
         tonie = self._placed_tonie()
@@ -447,6 +466,7 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
             can_expand=True,
             children=children,
             children_media_class=MediaClass.TRACK,
+            thumbnail=cover,
         )
 
     async def async_play_media(

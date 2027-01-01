@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-import aiohttp
 import voluptuous as vol
 
 from homeassistant import config_entries
@@ -14,7 +13,11 @@ from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import DOMAIN, CONF_USERNAME, CONF_PASSWORD
-from .tonie_client import TonieCloudClient, TonieCloudAuthError
+from .tonie_client import (
+    TonieCloudAuthError,
+    TonieCloudClient,
+    TonieCloudConnectionError,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -62,7 +65,7 @@ class TonieboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 _LOGGER.warning("Toniebox auth failed: %s", err)
                 errors["base"] = "invalid_auth"
 
-            except aiohttp.ClientConnectorError:
+            except TonieCloudConnectionError:
                 errors["base"] = "cannot_connect"
 
             except Exception as err:
@@ -95,9 +98,13 @@ class TonieboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await validate_input(self.hass, user_input)
             except TonieCloudAuthError:
                 errors["base"] = "invalid_auth"
+            except TonieCloudConnectionError:
+                errors["base"] = "cannot_connect"
             except Exception:
                 errors["base"] = "unknown"
             else:
+                await self.async_set_unique_id(user_input[CONF_USERNAME].lower())
+                self._abort_if_unique_id_mismatch(reason="wrong_account")
                 entry = self.hass.config_entries.async_get_entry(
                     self.context["entry_id"]
                 )

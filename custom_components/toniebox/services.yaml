@@ -82,8 +82,8 @@ upload_audio:
   name: Upload Audio
   description: >
     Upload a local audio file and add it as a new chapter to a Creative Tonie.
-    The file must be accessible from the Home Assistant host
-    (e.g. /config/tonie_audio/story.mp3).
+    The file must be in a media folder or in a folder listed in
+    allowlist_external_dirs (e.g. /config/tonie_audio/story.mp3).
     Supported formats: mp3, ogg, wav, flac, m4a, aac, opus.
   fields:
     entity_id:
@@ -175,8 +175,9 @@ sleeptimer:
     one_time_alarm:
       name: One-Time Alarm
       description: >
-        Arm the alarm as a one-time alarm. A one-time alarm fires once and has to
-        be armed again the next day.
+        Arm the alarm as a one-time alarm, which fires once and has to be armed
+        again the next day. On by default when an alarm is given, like in the
+        official app.
       required: false
       selector:
         boolean:

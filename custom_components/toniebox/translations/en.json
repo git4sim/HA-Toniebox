@@ -24,6 +24,7 @@
       "unknown": "An unexpected error occurred."
     },
     "abort": {
+      "wrong_account": "Please log in with the same account as before. To use another account, add the integration again.",
       "already_configured": "This Toniebox account is already configured.",
       "reauth_successful": "Re-authentication was successful."
     }
@@ -183,6 +184,8 @@
       "max_headphone_volume": {"name": "Max. Headphone Volume"}
     },
     "select": {
+      "tonie_language": {"name": "Language"},
+      "alarm_tone": {"name": "Alarm Tone"},
       "led_level": {
         "name": "LED Brightness",
         "state": {"on": "On", "off": "Off", "dimmed": "Dimmed"}
@@ -204,7 +207,6 @@
     "switch": {
       "skipping": {"name": "Skip with Ear Press"},
       "scrubbing": {"name": "Tilt to Scrub"},
-      "offline_mode": {"name": "Offline Mode"},
       "accelerometer": {"name": "Tilt & Tap"},
       "private": {"name": "Play in This Household Only"},
       "live": {"name": "Live Mode"},
@@ -212,6 +214,9 @@
       "lock_household": {"name": "Lock to Household"}
     },
     "button": {
+      "preview_alarm": {"name": "Preview Alarm"},
+      "stop_alarm_preview": {"name": "Stop Alarm Preview"},
+      "restart_playback": {"name": "Restart Tonie"},
       "refresh_all": {"name": "Refresh All"},
       "clear_chapters": {"name": "Clear All Chapters"},
       "sort_by_title": {"name": "Sort by Title"},
@@ -226,6 +231,9 @@
       "toniebox_image": {"name": "Image"}
     },
     "binary_sensor": {
+      "alarm_sounding": {"name": "Alarm Sounding"},
+      "new_content": {"name": "New Content Available"},
+      "offline_mode": {"name": "Offline Mode"},
       "online": {"name": "Online"},
       "led_active": {"name": "LED Active"},
       "currently_active": {"name": "Currently Active"},
