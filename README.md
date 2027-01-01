@@ -87,6 +87,20 @@ Copy the `custom_components/toniebox/` folder from the [latest release](https://
 
 Restart Home Assistant.
 
+### Updating to 5.0.0
+
+> [!IMPORTANT]
+> Version 5.0.0 was tested against a simulated Tonie Cloud, but as a whole not yet on a real box. Please report problems as an [issue](https://github.com/git4sim/HA-Toniebox/issues), especially with seeking, the alarm preview and the restart button. To go back, install version 4.1.0.
+
+Check these changes before updating:
+
+- **`upload_audio`** only reads folders Home Assistant may access. Add other folders, such as `/config/tonie_audio`, to `allowlist_external_dirs`.
+- **Administrators only:** `clear_chapters`, `remove_chapter`, `redeem_content_token`, `redeem_voucher`, `dismiss_all_notifications`, `accept_invitation` and `decline_invitation`. Automations keep working, scripts started by a non-admin fail.
+- **Offline mode** is a binary sensor instead of a switch. Update dashboards and automations that use the switch.
+- **Current figure** (name and ID) exists for the Toniebox 2 only. On older boxes these sensors were always unknown and are removed.
+- **Sleep timer alarms** ring once by default. Set `one_time_alarm: false` for the old behaviour.
+- **`mac_address`** is no longer an attribute. It is still shown on the device page.
+
 ---
 
 ## Setup
@@ -646,6 +660,20 @@ Den Ordner `custom_components/toniebox/` aus dem [neuesten Release](https://gith
 ```
 
 Home Assistant neu starten.
+
+### Update auf 5.0.0
+
+> [!IMPORTANT]
+> Version 5.0.0 wurde mit einer simulierten Tonie Cloud getestet, in dieser Zusammenstellung aber noch nicht auf einer echten Box. Probleme bitte als [Issue](https://github.com/git4sim/HA-Toniebox/issues) melden, vor allem zu Spulen, Weckton-Vorschau und Neustart-Button. Zurück geht es, indem du Version 4.1.0 installierst.
+
+Vor dem Update bitte prüfen:
+
+- **`upload_audio`** liest nur noch Ordner, auf die Home Assistant zugreifen darf. Andere Ordner wie `/config/tonie_audio` in `allowlist_external_dirs` eintragen.
+- **Nur für Administratoren:** `clear_chapters`, `remove_chapter`, `redeem_content_token`, `redeem_voucher`, `dismiss_all_notifications`, `accept_invitation` und `decline_invitation`. Automationen funktionieren weiterhin, von Nicht-Administratoren gestartete Skripte schlagen fehl.
+- **Offline-Modus** ist ein Binärsensor statt eines Schalters. Dashboards und Automationen mit dem Schalter anpassen.
+- **Aktuelle Figur** (Name und ID) gibt es nur noch für die Toniebox 2. Auf älteren Boxen waren diese Sensoren immer unbekannt und werden entfernt.
+- **Schlaftimer-Wecker** klingeln standardmäßig einmalig. Mit `one_time_alarm: false` gilt das alte Verhalten.
+- **`mac_address`** ist kein Attribut mehr. Die Adresse steht weiterhin auf der Geräteseite.
 
 ---
 
