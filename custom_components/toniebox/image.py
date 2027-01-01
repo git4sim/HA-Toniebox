@@ -125,10 +125,16 @@ class TonieboxImage(CoordinatorEntity, ImageEntity):
 
     @property
     def extra_state_attributes(self):
+        # Other views of the box (angled, front, top-down), where available
+        attrs: dict = {
+            key: self._tb[key]
+            for key in ("image_url", "front_image_url", "birdseye_image_url")
+            if self._tb.get(key)
+        }
         color_id = self._tb.get("ble_color_id")
         if color_id is None:
-            return {}
-        attrs: dict = {"ble_color_id": color_id}
+            return attrs
+        attrs["ble_color_id"] = color_id
         if color_id in BLE_COLOR_NAMES:
             attrs["color_name"] = BLE_COLOR_NAMES[color_id]
         return attrs
