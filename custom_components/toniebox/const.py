@@ -84,6 +84,11 @@ ICI_CMD_SLEEP_TIMER = "stl"        # {"state": "on"|"off", "duration": <seconds>
 # then sleep({}).
 ICI_CMD_SLEEP_NOW = "sleep"        # {}
 
-# Toniebox volume "level" scale used by app-control/volume. Observed mapping
-# (level -> hardware %): 1->5, 6->40, 7->50, 8->60. Extrapolated max for 100%.
-ICI_VOLUME_MAX_LEVEL = 13
+# Toniebox volume "level" scale used by app-control/volume.
+# Measured on a Toniebox 2 (2026-11): the box has exactly 12 levels; level 12 is
+# already 100 % and a request for level 13 is silently ignored. The box reports
+# its percentage relative to the configured maximum volume, so the mapping is
+# the same for max 75 % and max 100 %:
+#   level ->  % : 1->5, 2->8, 3->14, 4->22, 5->30, 6->40, 7->50, 8->60,
+#                 9->70, 10->80, 11->90, 12->100
+ICI_VOLUME_MAX_LEVEL = 12

@@ -1,5 +1,14 @@
 [
   {
+    "version": "4.1.1",
+    "date": "2026-11-28",
+    "changes": {
+      "fixed": [
+        "Lautstärke: Die Toniebox 2 hat 12 Stufen, nicht 13. 'media_player.volume_set' mit 1.0 (100 %) schickte bisher Stufe 13, die die Box stillschweigend verwirft – jetzt wird Stufe 12 gesendet. Die Skala 0.0–1.0 wird auf 12 Stufen abgebildet; 'volume_up' endet bei 12. Gemessen an einer Toniebox 2 bei Maximum 75 % und 100 % (Stufe → %: 5, 8, 14, 22, 30, 40, 50, 60, 70, 80, 90, 100; die Box meldet Prozent relativ zum eingestellten Maximum)."
+      ]
+    }
+  },
+  {
     "version": "4.1.0",
     "date": "2026-11-02",
     "changes": {
