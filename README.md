@@ -135,9 +135,9 @@ Each device appears under **Settings → Devices & Services → Toniebox** with 
 
 | Entity | Description |
 |---|---|
-| `media_player.<toniebox>` | Current chapter, cover, progress and play/pause; on TNG also play/pause, next/previous, chapter browsing, volume and sleep (turn off) |
-| `sensor.<toniebox>_current_tonie` | Currently placed figure (name) |
-| `sensor.<toniebox>_current_tonie_id` | Currently placed figure (raw Tonie ID — useful as an automation trigger) |
+| `media_player.<toniebox>` | Current chapter, cover, progress and play/pause; on TNG also play/pause, next/previous, seeking within the chapter, chapter browsing, volume and sleep (turn off) |
+| `sensor.<toniebox>_current_tonie` | Currently placed figure (name, TNG only) |
+| `sensor.<toniebox>_current_tonie_id` | Currently placed figure (raw Tonie ID — useful as an automation trigger, TNG only) |
 | `sensor.<toniebox>_settings_applied` | Whether the latest settings have been transmitted |
 | `switch.<toniebox>_skip_chapters` | Chapter skipping via tap on/off |
 | `switch.<toniebox>_scrubbing` | Scrubbing by tilting on/off |
@@ -201,7 +201,7 @@ Each device appears under **Settings → Devices & Services → Toniebox** with 
 | `button.<tonie>_refresh` | Reload Tonie data |
 
 > **Shuffle on swap** (`switch.<tonie>_shuffle_on_swap`) is a local convenience toggle with no counterpart in the Tonie Cloud:
-> - Only a *displacement* counts: the shuffle fires for the Tonie that gets **replaced** on a box by a different Tonie. Simply lifting a Tonie off (box goes empty) never shuffles it, so you can pick it up and put it back later to keep listening where you left off.
+> - Only a *displacement* counts: the shuffle fires for the Tonie that gets **replaced** on a box by a different Tonie, even if the box was empty for a while in between. Simply lifting a Tonie off (box goes empty) never shuffles it, so you can pick it up and put it back later to keep listening where you left off.
 > - Only **Creative Tonies** with **≥ 2 chapters** are shuffled.
 > - Each shuffle triggers a full re-transcode on the Tonie Cloud (typically 1–60 s) — expected, not an error.
 > - Real-time on the Toniebox 2 (TNG) via the cloud's push channel; on classic (non-TNG) boxes there is currently no placement data source to detect a swap from, so this only works on TNG.
@@ -695,9 +695,9 @@ Jedes Gerät erscheint unter **Einstellungen → Geräte & Dienste → Toniebox*
 
 | Entity | Beschreibung |
 |---|---|
-| `media_player.<toniebox>` | Aktuelles Kapitel, Cover, Fortschritt und Play/Pause; bei TNG zusätzlich Play/Pause, Kapitel vor/zurück, Kapitel-Browse, Lautstärke und Schlafenlegen |
-| `sensor.<toniebox>_aktuelle_figur` | Aktuell aufgelegte Figur (Name) |
-| `sensor.<toniebox>_aktuelle_figur_id` | Aktuell aufgelegte Figur (rohe Tonie-ID — praktisch als Automations-Trigger) |
+| `media_player.<toniebox>` | Aktuelles Kapitel, Cover, Fortschritt und Play/Pause; bei TNG zusätzlich Play/Pause, Kapitel vor/zurück, Spulen im Kapitel, Kapitel-Browse, Lautstärke und Schlafenlegen |
+| `sensor.<toniebox>_aktuelle_figur` | Aktuell aufgelegte Figur (Name, nur TNG) |
+| `sensor.<toniebox>_aktuelle_figur_id` | Aktuell aufgelegte Figur (rohe Tonie-ID — praktisch als Automations-Trigger, nur TNG) |
 | `sensor.<toniebox>_einstellungen_uebertragen` | Ob die aktuellen Einstellungen übertragen wurden |
 | `switch.<toniebox>_kapitel_ueberspringen` | Kapitel-Überspringen per Tippen ein/aus |
 | `switch.<toniebox>_vorspulen_zurueckspulen` | Scrubbing durch Kippen ein/aus |
@@ -761,7 +761,7 @@ Jedes Gerät erscheint unter **Einstellungen → Geräte & Dienste → Toniebox*
 | `button.<tonie>_aktualisieren` | Tonie-Daten neu laden |
 
 > **Beim Wechsel mischen** (`switch.<tonie>_shuffle_on_swap`) ist ein rein lokaler Schalter ohne Entsprechung in der Tonie Cloud:
-> - Nur die *Verdrängung* zählt: Gemischt wird der Tonie, der auf einer Box durch einen **anderen** Tonie ersetzt wird. Das bloße Abnehmen (Box wird leer) löst kein Mischen aus — so kannst du ihn abnehmen und später wieder auflegen, um weiterzuhören.
+> - Nur die *Verdrängung* zählt: Gemischt wird der Tonie, der auf einer Box durch einen **anderen** Tonie ersetzt wird, auch wenn die Box dazwischen eine Weile leer war. Das bloße Abnehmen (Box wird leer) löst kein Mischen aus — so kannst du ihn abnehmen und später wieder auflegen, um weiterzuhören.
 > - Nur **Kreativ-Tonies** mit **≥ 2 Kapiteln** werden gemischt.
 > - Jedes Mischen löst ein vollständiges Neu-Transkodieren in der Tonie Cloud aus (typisch 1–60 s) — das ist normal, kein Fehler.
 > - In Echtzeit auf der Toniebox 2 (TNG) über den Push-Kanal der Cloud; auf klassischen (Nicht-TNG) Boxen gibt es aktuell keine Placement-Datenquelle, um einen Wechsel zu erkennen — funktioniert daher nur auf TNG.

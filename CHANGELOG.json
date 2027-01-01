@@ -1,10 +1,30 @@
 [
   {
-    "version": "4.1.1",
-    "date": "2026-11-28",
+    "version": "5.0.0-beta.1",
+    "date": "2027-01-02",
     "changes": {
+      "breaking": [
+        "upload_audio liest nur noch Ordner, die Home Assistant lesen darf: andere Ordner wie /config/tonie_audio müssen in allowlist_external_dirs stehen (#72)",
+        "clear_chapters, remove_chapter, redeem_content_token, redeem_voucher, dismiss_all_notifications, accept_invitation und decline_invitation brauchen jetzt einen Administrator. Automationen funktionieren weiterhin (#72)",
+        "Offline-Modus ist jetzt ein Binärsensor statt eines Schalters, da er nur an der Box änderbar ist (#72)",
+        "Das Attribut mac_address entfällt, und der Konto-Sensor ist bei Neuinstallationen deaktiviert (#72)",
+        "Schlaftimer-Wecker sind standardmäßig einmalig. one_time_alarm: false stellt das alte Verhalten wieder her (#72)",
+        "Die Sensoren 'Aktuelle Figur' und 'Aktuelle Figur ID' gibt es nur noch für die Toniebox 2. Für ältere Boxen liefert die Tonie Cloud diese Information nicht, sie waren dort immer 'unbekannt' (#66)"
+      ],
+      "added": [
+        "Spulen innerhalb des Kapitels (media_player.media_seek) auf der Toniebox 2 (#65)",
+        "Bild-Entität: weitere Ansichten der Box als Attribute image_url, front_image_url und birdseye_image_url, soweit vorhanden (#70)",
+        "Toniebox 2: Weckton-Auswahl mit Vorschau, Sensor für klingelnden Wecker, Sensor für neue Inhalte und Button zum Neustarten des Tonies (#72)"
+      ],
+      "changed": [
+        "Max. Lautstärke von Box und Kopfhörer auf der Toniebox 2 in 1-%-Schritten ab 25 % (#69, #71, #72)"
+      ],
       "fixed": [
-        "Lautstärke: Die Toniebox 2 hat 12 Stufen, nicht 13. 'media_player.volume_set' mit 1.0 (100 %) schickte bisher Stufe 13, die die Box stillschweigend verwirft – jetzt wird Stufe 12 gesendet. Die Skala 0.0–1.0 wird auf 12 Stufen abgebildet; 'volume_up' endet bei 12. Gemessen an einer Toniebox 2 bei Maximum 75 % und 100 % (Stufe → %: 5, 8, 14, 22, 30, 40, 50, 60, 70, 80, 90, 100; die Box meldet Prozent relativ zum eingestellten Maximum)."
+        "Sicherheit: IDs und Codes in Actions werden geprüft und können keine anderen Endpunkte der Tonie Cloud mehr erreichen (#72)",
+        "Lautstärke: Die Toniebox 2 hat 12 Stufen, nicht 13. 100 % wurde bisher von der Box verworfen (#68, #72)",
+        "Beim Wechsel mischen: funktioniert jetzt auch, wenn die Box zwischen zwei Tonies leer war, und ergibt immer eine andere Reihenfolge (#67)",
+        "Toniebox 2: Kapitelliste und Kapiteltitel funktionieren wieder, entfernte Tonies verschwinden sofort, Position stimmt auch bei falsch gehender Uhr (#72)",
+        "Ausfälle der Tonie Cloud führen nicht mehr zu einer neuen Anmeldeaufforderung (#72)"
       ]
     }
   },
