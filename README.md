@@ -17,6 +17,9 @@
   <img src="https://img.shields.io/badge/HA-2026.3%2B-brightgreen?logo=home-assistant" alt="Home Assistant"/>
   <img src="https://img.shields.io/github/license/git4sim/HA-Toniebox?color=lightgrey" alt="MIT License"/>
   <img src="https://img.shields.io/badge/vibecoded-%F0%9F%A4%96-blueviolet" alt="Vibecoded"/>
+  <a href="https://buymeacoffee.com/git4sim">
+    <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"/>
+  </a>
 </p>
 
 ---
@@ -588,6 +591,22 @@ Or via **Settings → Devices & Services → Toniebox → Enable debug logging**
 This integration was developed with **AI pair programming** ([Claude by Anthropic](https://anthropic.com)). Architecture, authentication flow and all platforms were built iteratively with AI assistance and tested against a real Toniebox account.
 
 That means: it works — but **edge cases may occur**. PRs, bug reports and improvements are very welcome!
+
+---
+
+## ☕ Support the Project
+
+I build Home Assistant integrations out of pure passion — in my free time, because I love open source and enjoy connecting devices that were never meant to talk to each other. There is no company behind this and no paid support, just curiosity, a lot of tinkering and a fair amount of coffee.
+
+If my work makes your smart home a little better, I'd be really happy about a coffee. ☕ It helps me keep my integrations maintained, fix bugs and build new ones.
+
+<p align="center">
+  <a href="https://buymeacoffee.com/git4sim">
+    <img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20Tonie%20Figur&emoji=&slug=git4sim&button_colour=5F7FFF&font_colour=ffffff&font_family=Poppins&outline_colour=000000&coffee_colour=FFDD00" alt="Buy me a Tonie Figur" />
+  </a>
+</p>
+
+Not into coffee? A ⭐ on GitHub, a bug report or a pull request help just as much — thank you! 💛
 
 ---
 
@@ -1166,6 +1185,22 @@ Das bedeutet: Es funktioniert — aber **Randfälle können vorkommen**. PRs, Bu
 
 ---
 
+## ☕ Projekt unterstützen
+
+Ich entwickle Home-Assistant-Integrationen aus purer Leidenschaft — in meiner Freizeit, weil ich Open Source liebe und es mir Spaß macht, Geräte miteinander zu verbinden, die eigentlich nie dafür gedacht waren. Dahinter steht keine Firma und kein bezahlter Support, nur Neugier, viel Tüftelei und eine ordentliche Portion Kaffee.
+
+Wenn meine Arbeit dein Smart Home ein Stück besser macht, freue ich mich riesig über einen Kaffee. ☕ Er hilft mir, meine Integrationen zu pflegen, Bugs zu fixen und neue zu bauen.
+
+<p align="center">
+  <a href="https://buymeacoffee.com/git4sim">
+    <img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20Tonie%20Figur&emoji=&slug=git4sim&button_colour=5F7FFF&font_colour=ffffff&font_family=Poppins&outline_colour=000000&coffee_colour=FFDD00" alt="Buy me a Tonie Figur" />
+  </a>
+</p>
+
+Kein Kaffee-Fan? Ein ⭐ auf GitHub, ein Bug Report oder ein Pull Request helfen genauso — danke! 💛
+
+---
+
 ## Quellen & Attribution
 
 | Quelle | Lizenz | Verwendung |
@@ -1188,4 +1223,4 @@ Das bedeutet: Es funktioniert — aber **Randfälle können vorkommen**. PRs, Bu
 
 ---
 
-<p align="center">Made with 🧸 + 🤖 + ☕ &nbsp;|&nbsp; <a href="https://github.com/git4sim/HA-Toniebox/issues">Report a bug / Bug melden</a></p>
+<p align="center">Made with 🧸 + 🤖 + ☕ &nbsp;|&nbsp; <a href="https://buymeacoffee.com/git4sim">Buy me a coffee</a> &nbsp;|&nbsp; <a href="https://github.com/git4sim/HA-Toniebox/issues">Report a bug / Bug melden</a></p>
