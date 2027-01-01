@@ -175,6 +175,7 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
         | MediaPlayerEntityFeature.PAUSE
         | MediaPlayerEntityFeature.NEXT_TRACK
         | MediaPlayerEntityFeature.PREVIOUS_TRACK
+        | MediaPlayerEntityFeature.SEEK
         | MediaPlayerEntityFeature.VOLUME_SET
         | MediaPlayerEntityFeature.VOLUME_STEP
         # TURN_OFF = put to sleep. TURN_ON = resume playback (the box cannot be
@@ -391,6 +392,20 @@ class TonieboxPlayer(CoordinatorEntity, MediaPlayerEntity):
             self.coordinator.ici_playback_command(
                 self._mac, "setPosition", chapter=chapter - 1, ms=0
             )
+
+    async def async_media_seek(self, position: float) -> None:
+        """Jump to a position (seconds) within the current chapter."""
+        if not self._is_tng:
+            return
+        chapter = self._playback_state.get("chapter")
+        if not isinstance(chapter, int):
+            return
+        duration = self._playback_state.get("chapter_duration")
+        if isinstance(duration, (int, float)):
+            position = min(position, duration)
+        self.coordinator.ici_playback_command(
+            self._mac, "setPosition", chapter=chapter, ms=round(max(0, position) * 1000)
+        )
 
     async def async_set_volume_level(self, volume: float) -> None:
         if not self._is_tng:
