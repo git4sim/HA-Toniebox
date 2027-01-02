@@ -7,6 +7,8 @@ import logging
 import os
 from datetime import datetime, timedelta, timezone
 
+import aiohttp
+
 from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -14,6 +16,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, SupportsResponse, c
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
     ConfigEntryNotReady,
+    HomeAssistantError,
     ServiceValidationError,
     Unauthorized,
     UnknownUser,
@@ -34,11 +37,13 @@ from .const import (
     ICI_CMD_PLAYBACK, ICI_CMD_VOLUME, ICI_VOLUME_MIN_LEVEL, ICI_VOLUME_MAX_LEVEL,
     ICI_CMD_SLEEP_TIMER, ICI_CMD_SLEEP_NOW, ICI_CMD_ALARM_PREVIEW,
     ALARM_PREVIEW_VOLUME, DEFAULT_ALARM_TONE,
+    SERVICE_REORDER_CHAPTERS,
     SORT_BY_RANDOM, STORAGE_VERSION, STORAGE_KEY_SHUFFLE,
     is_tng_box,
 )
 from .ici_client import TonieboxIciClient
 from .tonie_client import (
+    InvalidChapterOrder,
     TonieCloudAPIError,
     TonieCloudAuthError,
     TonieCloudClient,
@@ -260,6 +265,29 @@ def _register_services(hass: HomeAssistant) -> None:
         schema=vol.Schema({
             vol.Required("entity_id"): cv.string,
             vol.Optional("sort_by", default="title"): vol.In(["title", "filename", "date", "random"]),
+        }),
+    )
+
+    async def handle_reorder_chapters(call):
+        client, hh_id, t_id = await _find_creative_tonie(hass, call.data["entity_id"])
+        if not client:
+            raise ServiceValidationError(f"{call.data['entity_id']} is not a Creative Tonie")
+        try:
+            await client.reorder_chapters(hh_id, t_id, call.data["chapter_ids"])
+        except InvalidChapterOrder as err:
+            raise ServiceValidationError(str(err)) from err
+        except (
+            TonieCloudAPIError, TonieCloudAuthError, TonieCloudConnectionError,
+            aiohttp.ClientError, TimeoutError,
+        ) as err:
+            raise HomeAssistantError("Failed to reorder chapters on the Tonie Cloud") from err
+        await _refresh_all(hass)
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_REORDER_CHAPTERS, entity_action(handle_reorder_chapters),
+        schema=vol.Schema({
+            vol.Required("entity_id"): cv.entity_id,
+            vol.Required("chapter_ids"): vol.All([vol.All(str, vol.Length(min=1))], vol.Length(min=1)),
         }),
     )
 
