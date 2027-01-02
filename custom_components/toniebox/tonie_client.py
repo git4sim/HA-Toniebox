@@ -37,6 +37,10 @@ _AUDIO_CONTENT_TYPES: dict[str, str] = {
 }
 
 
+class InvalidChapterOrder(ValueError):
+    """The requested order does not match the current chapters."""
+
+
 class TonieCloudAuthError(Exception):
     """Raised when authentication fails."""
 
@@ -684,6 +688,28 @@ class TonieCloudClient:
                 if chapters != original:
                     break
         await self.patch_creative_tonie(household_id, tonie_id, {"chapters": chapters})
+
+    async def reorder_chapters(
+        self, household_id: str, tonie_id: str, chapter_ids: list[str]
+    ) -> None:
+        """Reorder existing chapters without adding, removing or editing any."""
+        tonie = await self.get_creative_tonie(household_id, tonie_id)
+        chapters = tonie.get("chapters") or []
+        by_id = {}
+        for chapter in chapters:
+            key = chapter.get("id") if isinstance(chapter, dict) else None
+            if not isinstance(key, str) or not key or key in by_id:
+                raise InvalidChapterOrder("Missing or duplicate chapter ID on Creative Tonie")
+            by_id[key] = chapter
+
+        if not chapter_ids or len(chapter_ids) != len(by_id) or set(chapter_ids) != by_id.keys():
+            raise InvalidChapterOrder("Provide every current chapter ID exactly once")
+        if chapter_ids == list(by_id):
+            return
+
+        await self.patch_creative_tonie(
+            household_id, tonie_id, {"chapters": [by_id[key] for key in chapter_ids]}
+        )
 
     async def clear_chapters(self, household_id: str, tonie_id: str) -> None:
         """Remove all chapters from a creative tonie."""

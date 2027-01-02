@@ -41,6 +41,7 @@ SERVICE_UPLOAD_AUDIO = "upload_audio"
 SERVICE_REMOVE_CHAPTER = "remove_chapter"
 SERVICE_CLEAR_CHAPTERS = "clear_chapters"
 SERVICE_SORT_CHAPTERS = "sort_chapters"
+SERVICE_REORDER_CHAPTERS = "reorder_chapters"
 SERVICE_MOVE_CHAPTER = "move_chapter"
 
 # Sort modes

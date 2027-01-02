@@ -54,6 +54,20 @@
         }
       }
     },
+    "reorder_chapters": {
+      "name": "Riordina capitoli",
+      "description": "Imposta l’ordine dei capitoli di un Tonie Creativo.",
+      "fields": {
+        "entity_id": {
+          "name": "Tonie Creativo",
+          "description": "L'entità media_player del Tonie Creativo di destinazione."
+        },
+        "chapter_ids": {
+          "name": "ID dei capitoli",
+          "description": "Inserisci una sola volta ogni ID di capitolo attuale dell’attributo «chapters» del lettore multimediale nell’ordine desiderato."
+        }
+      }
+    },
     "remove_chapter": {
       "name": "Rimuovi capitolo",
       "description": "Rimuovere un singolo capitolo tramite il suo ID.",

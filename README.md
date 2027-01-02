@@ -237,6 +237,17 @@ data:
 
 > `random` shuffles the chapters into a new random order. Like every reorder, it triggers a full re-transcode of the Tonie on the Tonie Cloud (typically 1–60 s). Needs at least 2 chapters.
 
+### `toniebox.reorder_chapters` — Reorder Chapters
+
+```yaml
+service: toniebox.reorder_chapters
+data:
+  entity_id: media_player.my_tonie
+  chapter_ids: ["abc123", "ghi789", "def456"]
+```
+
+> Use the IDs from the media player's `chapters` attribute. Include each current ID exactly once. A changed order is sent in one update. The Tonie Cloud may still need time to transcode the audio.
+
 ### `toniebox.clear_chapters` — Clear All Chapters
 
 ```yaml
@@ -826,6 +837,17 @@ data:
 ```
 
 > `random` mischt die Kapitel in eine neue zufällige Reihenfolge. Wie jede Umsortierung löst das ein vollständiges Neu-Transkodieren des Tonies in der Tonie Cloud aus (typisch 1–60 s). Es werden mindestens 2 Kapitel benötigt.
+
+### `toniebox.reorder_chapters` — Kapitel neu anordnen
+
+```yaml
+service: toniebox.reorder_chapters
+data:
+  entity_id: media_player.mein_tonie
+  chapter_ids: ["abc123", "ghi789", "def456"]
+```
+
+> Jede aktuelle ID aus dem Attribut `chapters` des Mediaplayers genau einmal angeben. Die neue Reihenfolge wird in einem Schritt gespeichert. Die Tonie Cloud benötigt danach eventuell noch Zeit zum Transkodieren.
 
 ### `toniebox.clear_chapters` — Alle Kapitel löschen
 

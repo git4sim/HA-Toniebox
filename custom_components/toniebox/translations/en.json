@@ -45,6 +45,14 @@
         "sort_by": { "name": "Sort By", "description": "Sort chapters by: title, filename, date, or random (shuffle into a new random order)." }
       }
     },
+    "reorder_chapters": {
+      "name": "Reorder Chapters",
+      "description": "Set a custom chapter order on a Creative Tonie.",
+      "fields": {
+        "entity_id": { "name": "Creative Tonie", "description": "The media_player entity of the target creative tonie." },
+        "chapter_ids": { "name": "Chapter IDs", "description": "List every current chapter ID from the media player’s chapters attribute exactly once in the desired order." }
+      }
+    },
     "remove_chapter": {
       "name": "Remove Chapter",
       "description": "Remove a single chapter by its ID.",

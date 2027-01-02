@@ -45,6 +45,14 @@
         "sort_by": { "name": "Sortieren nach", "description": "Kapitel sortieren nach: Titel, Dateiname, Datum oder zufällig (in eine neue zufällige Reihenfolge mischen)." }
       }
     },
+    "reorder_chapters": {
+      "name": "Kapitel neu anordnen",
+      "description": "Die Reihenfolge der Kapitel auf einem Kreativ-Tonie festlegen.",
+      "fields": {
+        "entity_id": { "name": "Kreativ-Tonie", "description": "Die media_player-Entität des Ziel-Kreativ-Tonies." },
+        "chapter_ids": { "name": "Kapitel-IDs", "description": "Jede aktuelle Kapitel-ID aus dem Attribut „chapters“ des Mediaplayers genau einmal in der gewünschten Reihenfolge angeben." }
+      }
+    },
     "remove_chapter": {
       "name": "Kapitel entfernen",
       "description": "Ein einzelnes Kapitel anhand seiner ID entfernen.",
